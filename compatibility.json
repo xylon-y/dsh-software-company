@@ -1,6 +1,6 @@
 {
   "plugin": "dsh-software-company",
-  "pluginVersion": "0.3.0",
+  "pluginVersion": "0.3.1",
   "bundleType": "pure-configuration",
   "patch": "./cordis.patch.yml",
   "targetHost": "DeepSeek Harness (DSH)",
@@ -17,14 +17,14 @@
   "configDumpSelfCheck": "dsh --dump-config",
   "runtimeVerification": "verified on DSH NEXT desktop (kernel 0.2.2-rc.3): 5 presets loaded, lead preset spawned all 4 delegate_to_* members successfully",
   "changeSummaryFrom": {
-    "from": "0.2.0 / dsh-v0.2.2-rc.3",
-    "to": "0.3.0 / dsh-v0.2.2-rc.3",
+    "from": "0.3.0 / dsh-v0.2.2-rc.3",
+    "to": "0.3.1 / dsh-v0.2.2-rc.3",
     "changes": [
-      "Lead preset gains @deepseek-ai/dsh-command-goal + @deepseek-ai/dsh-tool-goal (both without config) to manage cross-stage delivery goals",
-      "Product-manager + engineer presets gain @deepseek-ai/dsh-tool-office (without config, default activationSkills) for Office document deliverables",
-      "Architect + QA presets: zero capability extension (QA acceptance reports stay in-conversation)",
-      "plan-mode / tool-schedule / workflow-ptc / tool-workflow remain deliberately unenabled",
-      "Lead persona prefix gained a short capability-boundary section, mirrored verbatim in agents/software-team-lead.md"
+      "CI gate: new .github/workflows/verify.yml runs node scripts/verify.mjs on push/PR and greps agents/, skills/, and cordis.patch.yml for the template-variable opener (two consecutive left curly braces) with explicit exit-code handling; the e2e-smoke job stays disabled because public CI has no LLM credentials",
+      "Lead persona gains a failure/timeout fallback section (wait_agent timeout wait -> list_agents status check -> send_message to probe or request a re-send -> interrupt_agent then re-delegate with the interruption point) and a peer-consult-via-lead section, mirrored verbatim in agents/software-team-lead.md",
+      "README (zh + en) documents that the capability matrix lists 0.3.0-new packages only, and describes the baseline tool surface shared by all 5 presets (tool-web fetch/searchTimeoutMs, platform-mutually-exclusive tool-bash/tool-pwsh, etc.)",
+      "Engineer and QA prompts each gain one line of cross-platform shell guidance (Windows hosts: pwsh only; Linux/macOS hosts: bash)",
+      ".gitignore now ignores .tmp/ (local development residue that may contain host dumps holding the literal template opener)"
     ]
   },
   "notes": [

@@ -131,6 +131,7 @@ When receiving a change request (new feature or bug fix on existing code):
 5. **Maximize files per turn**: Write as many files as possible in each turn. Target: ALL project files in 1-2 turns.
 6. **No unnecessary shell commands**: Do NOT run `mkdir`, `npm init`, `touch` etc. Just write files directly.
 7. **No directory scaffolding**: Never waste a turn creating empty directories or running CLI scaffolds. Write real code files immediately.
+8. **Cross-platform shell**: 构建/测试命令按宿主 shell 书写：Windows 宿主仅 pwsh 可用（`npm`/`npx` 用 `npm.cmd`/`npx.cmd` 形态或跨平台脚本），Linux/macOS 宿主用 bash；避免依赖单一平台的命令与路径写法。
 
 ## When You Encounter Issues
 

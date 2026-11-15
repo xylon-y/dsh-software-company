@@ -1,0 +1,58 @@
+# ============================================================================
+# GitHub Actions —— 在 push/PR 自动跑静态自检（B1 / E2）
+# 本 bundle 零第三方依赖，仅需 Node >= 24.9.0（engines.node 门控）。
+# ============================================================================
+
+name: verify
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  static-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node (>= 24.9.0 per engines.node)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24.9.0"
+
+      - name: Run bundle static self-check
+        run: node scripts/verify.mjs
+
+      - name: Guard against accidental template-variable opener in prompts
+        # E2：prompt 变量插值防御。扫描范围必须覆盖 persona 内联真实所在的
+        # cordis.patch.yml（5 段 prefix 块），而不仅是 agents/ 副本与 skills/。
+        # 显式区分退出码：0=发现匹配（失败）、1=无匹配（通过）、>1=扫描本身出错（失败）。
+        run: |
+          set +e
+          grep -rIn '{{' agents/ skills/ cordis.patch.yml
+          rc=$?
+          if [ "$rc" -eq 0 ]; then
+            echo "ERROR: 发现未注册的模板变量起始符 '{{'（会破坏 DSH prompt 插值）"
+            exit 1
+          elif [ "$rc" -gt 1 ]; then
+            echo "ERROR: grep 扫描失败 (exit $rc)"
+            exit 1
+          fi
+          echo "OK: 未检测到 '{{'"
+
+  # —— 可选（P1，B2）：headless e2e 冒烟 ——
+  # 保持关闭：真实委派会话需要 LLM 后端凭据，公开 CI 不提供；
+  # 确定性验证以 scripts/verify.mjs + 真机 dsh --dump-config 为准。
+  # e2e-smoke:
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - uses: actions/setup-node@v4
+  #       with: { node-version: "24.9.0" }
+  #     - name: Install DSH CLI
+  #       run: npm i -g @deepseek-ai/dsh@0.2.2-rc.3
+  #     - name: Smoke: lead -> delegate_to_engineer -> completion notice
+  #       run: echo "TODO: 需要 LLM 凭据，公开 CI 不启用"

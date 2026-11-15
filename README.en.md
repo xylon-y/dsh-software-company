@@ -19,7 +19,7 @@ This package has **zero JS entry points**: no runtime code, no `dependencies` / 
 | Official tag | `dsh-v0.2.2-rc.3` |
 | Node requirement | `>=24.9.0` (`engines.node`) |
 | Host gate | `engines.dsh: ">=0.2.2-rc.3"` |
-| Plugin version | `0.3.0` |
+| Plugin version | `0.3.1` |
 | Bundle type | Pure configuration (patch layer: `./cordis.patch.yml`) |
 | Supported profile | `web` (desktop / headless profiles already ship `@deepseek-ai/dsh-*`) |
 | License | MIT |
@@ -38,6 +38,16 @@ This release moves from `0.1.0` / `dsh-v0.2.2-rc.1` to `0.2.0` / `dsh-v0.2.2-rc.
 
 ---
 
+## 0.3.1 incremental notes
+
+1. **CI gate**: new `.github/workflows/verify.yml` runs `node scripts/verify.mjs` on push/PR and greps `agents/`, `skills/`, and `cordis.patch.yml` for the template-variable opener (`{{`) with explicit exit-code handling (match found or scan failure both fail). The e2e-smoke job stays commented out (public CI has no LLM credentials).
+2. **Lead fallback**: the lead persona gains two unnumbered sections - "失败与超时兜底（CRITICAL）" (wait with `wait_agent`, check status with `list_agents`, staged handling: probe / request a re-send / `interrupt_agent` + re-delegate with the interruption point) and "横向协商绕行（peer-consult via lead）" - mirrored verbatim in `agents/software-team-lead.md`.
+3. **Baseline tool surface documented**: after the capability matrix, the README notes that the table lists 0.3.0-new packages only and describes the baseline tool surface shared by all five presets (`tool-web` parameters, platform-mutually-exclusive `tool-bash`/`tool-pwsh`, etc.).
+4. **Cross-platform shell guidance**: the Engineer and QA prompts each gain one line on writing build/test commands per host shell (pwsh-only on Windows hosts, bash on Linux/macOS hosts).
+5. **`.gitignore`**: now ignores `.tmp/` (local development residue whose host dumps may contain the literal template opener).
+
+---
+
 ## Capability enablement matrix (0.3.0)
 
 | Preset | Added plugin rows | Config | Purpose |
@@ -47,6 +57,8 @@ This release moves from `0.1.0` / `dsh-v0.2.2-rc.1` to `0.2.0` / `dsh-v0.2.2-rc.
 | `software-company-engineer` | `@deepseek-ai/dsh-tool-office` (`tool-office`) | same as above | same as above |
 | `software-company-architect` | no new package | - | zero extension |
 | `software-company-qa-engineer` | no new package | - | acceptance reports stay in-conversation; office is not enabled by default |
+
+> Note: the table above lists **packages newly added in 0.3.0 only**. All five presets also share a common **baseline tool surface**: `tool-web` (`fetch: true`, `searchTimeoutMs: 60000`; full parameter list in "Known limitations" #6), `tool-bash` / `tool-pwsh` enabled mutually exclusively per host platform (pwsh on win32, bash otherwise, via `!!js` platform expressions in `disabled`), plus `tool-fs`, `tool-fs-search`, `tool-jobs`, `tool-skill`, `tool-todo`, `tool-present`, `agent-instructions`, `time-context`, and the compaction group.
 
 Design principle: **orchestration capabilities are never opened to members, artifact capabilities are mounted per role** - `plan-mode`, `tool-schedule`, `workflow-ptc` and `tool-workflow` stay at zero occurrences, members still cannot spawn subagents or reach the user behind the lead.
 
@@ -123,6 +135,7 @@ cp -r skills/software-company-sop <project>/.dsh/skills/
 ```
 
 The resulting path must be `<project>/.dsh/skills/software-company-sop/SKILL.md`; the model can then load it on demand via the `skill` tool. Do not try `!!js` tricks to guess the package path (fragile and possibly blocked by execution policy).
+The user-level `$DSH_HOME/skills` directory and the project-level `.dsh/skills` are **equally valid**: copying once into the user-level directory takes effect globally for all projects (the current deployment uses the user-level directory). This bundle ships no install script, consistent with its zero-`scripts` contract.
 
 ---
 

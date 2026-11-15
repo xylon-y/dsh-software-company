@@ -19,7 +19,7 @@
 | 官方 tag | `dsh-v0.2.2-rc.3` |
 | Node 要求 | `>=24.9.0`（`engines.node`） |
 | 宿主门控 | `engines.dsh: ">=0.2.2-rc.3"` |
-| 插件版本 | `0.3.0` |
+| 插件版本 | `0.3.1` |
 | Bundle 类型 | 纯配置（patch 层：`./cordis.patch.yml`） |
 | 适用 profile | `web`（桌面端 / headless 均自带 `@deepseek-ai/dsh-*` 包） |
 | License | MIT |
@@ -38,6 +38,16 @@
 
 ---
 
+## 0.3.1 增量说明
+
+1. **CI 门禁**：新增 `.github/workflows/verify.yml`，push/PR 时自动跑 `node scripts/verify.mjs`，并对 `agents/`、`skills/`、`cordis.patch.yml` 做模板变量起始符（`{{`）扫描（显式区分退出码：发现匹配或扫描失败均判失败）。e2e 冒烟 job 保持注释态（公开 CI 无 LLM 凭据）。
+2. **主理人兜底**：lead persona 新增「失败与超时兜底（CRITICAL）」与「横向协商绕行（peer-consult via lead）」两节（completion notice 缺失时的等待 / 查状态 / 分级处置，重派时保留中断点），`agents/software-team-lead.md` 与 prefix 逐字一致。
+3. **README 基线工具面说明**：能力启用矩阵表后注明该表只列 0.3.0 新增包，并补充 5 个 preset 共享的基线工具面（`tool-web` 参数、`tool-bash` / `tool-pwsh` 平台互斥等）。
+4. **跨平台命令指引**：工程师与 QA 的 prompt 各加一句构建/测试命令的宿主 shell 书写指引（Windows 宿主仅 pwsh、Linux/macOS 宿主用 bash）。
+5. **`.gitignore`**：新增忽略 `.tmp/`（本地开发残留，其中宿主 dump 可能含字面 `{{`，避免误入版本库）。
+
+---
+
 ## 能力启用矩阵（0.3.0）
 
 | preset | 新增包行 | config | 说明 |
@@ -47,6 +57,8 @@
 | `software-company-engineer` | `@deepseek-ai/dsh-tool-office`（`tool-office`） | 同上 | 同上 |
 | `software-company-architect` | 不挂任何新包 | — | 零扩展 |
 | `software-company-qa-engineer` | 不挂任何新包 | — | 验收报告默认走对话内交付，不默认开 office |
+
+> 说明：上表只列 **0.3.0 新增包**。5 个 preset 还共享同一**基线工具面**：`tool-web`（`fetch: true`、`searchTimeoutMs: 60000`，参数细节见「已知限制」#6）、`tool-bash` / `tool-pwsh` 按宿主平台互斥启用（win32 用 pwsh、非 win32 用 bash，`disabled` 用 `!!js` 平台表达式）、`tool-fs` / `tool-fs-search` / `tool-jobs` / `tool-skill` / `tool-todo` / `tool-present`、`agent-instructions`、`time-context` 与 compaction 组等。
 
 设计原则：**编排类能力不开放给成员，产物类能力按角色需要挂载** —— `plan-mode`、`tool-schedule`、`workflow-ptc`、`tool-workflow` 刻意保持零启用，成员依旧不得委派下级、不得绕过主理人直达用户。
 
@@ -123,6 +135,7 @@ cp -r skills/software-company-sop <project>/.dsh/skills/
 ```
 
 复制后应存在 `<project>/.dsh/skills/software-company-sop/SKILL.md`，模型即可通过 `skill` 工具按需加载。不要用 `!!js` 之类手段去猜插件包路径（脆弱且可能被执行策略拦截）。
+用户级 `$DSH_HOME/skills` 与项目级 `.dsh/skills` **等价有效**：复制到用户级目录一次即对全局所有项目生效（当前部署即用用户级）。本 bundle 不提供安装脚本（与零 `scripts` 契约一致）。
 
 ---
 

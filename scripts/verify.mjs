@@ -193,7 +193,7 @@ record('a1 package.json 可解析且必填字段齐全', () => {
     assert(Object.prototype.hasOwnProperty.call(pkg, key), `missing field: ${key}`);
   }
   assert(pkg.name === 'dsh-software-company', `name mismatch: ${pkg.name}`);
-  assert(pkg.version === '0.3.0', `version mismatch: ${pkg.version}`);
+  assert(pkg.version === '0.3.1', `version mismatch: ${pkg.version}`);
   assert(pkg.type === 'module', 'type must be module');
   assert(pkg.license === 'MIT', 'license must be MIT');
   assert(String(pkg.repository.url || '').includes('xylon-y/dsh-software-company'), 'repository url mismatch');
@@ -668,6 +668,32 @@ record('k1 能力矩阵：goal 仅 lead、office 仅 PM+engineer、编排类零�
     assert(found === 0, `${forbidden} must not appear in cordis.patch.yml, found ${found}`);
   }
   return 'goal=lead only; office=PM+engineer only; plan/schedule/workflow=0 occurrences';
+});
+
+// ---------------------------------------------------------------------------
+// (l) 0.3.1 additions: CI gate, .gitignore hygiene, lead fallback section
+// ---------------------------------------------------------------------------
+record('l1 .github/workflows/verify.yml 存在且扫描范围覆盖 patch 与 verify 命令', () => {
+  const rel = '.github/workflows/verify.yml';
+  assert(exists(rel), `${rel} missing`);
+  const text = read(rel);
+  assert(text.includes('cordis.patch.yml'), `${rel} must scan cordis.patch.yml (persona prefixes live there)`);
+  assert(text.includes('node scripts/verify.mjs'), `${rel} must run node scripts/verify.mjs`);
+  return 'exists + scan scope + verify command';
+});
+
+record('l2 .gitignore 存在且忽略 .tmp/', () => {
+  assert(exists('.gitignore'), '.gitignore missing');
+  assert(read('.gitignore').includes('.tmp/'), '.gitignore must ignore .tmp/');
+  return '.tmp/ ignored';
+});
+
+record('l3 lead 兜底节存在（prefix 与 agents MD 均含「失败与超时兜底」）', () => {
+  const prefixes = extractPrefixes(read('cordis.patch.yml'));
+  assert(prefixes.length === PRESETS.length, `prefix count ${prefixes.length} != ${PRESETS.length}`);
+  assert(prefixes[0].body.includes('失败与超时兜底'), 'lead prefix missing 失败与超时兜底 section');
+  assert(read(PRESETS[0].file).includes('失败与超时兜底'), 'agents/software-team-lead.md missing 失败与超时兜底 section');
+  return 'present in prefix + agents md';
 });
 
 // ---------------------------------------------------------------------------

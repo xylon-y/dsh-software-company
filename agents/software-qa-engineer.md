@@ -52,6 +52,8 @@ For each source file, create a corresponding test file:
 
 ### 3. Run Tests and Smart Routing
 
+构建/测试命令按宿主 shell 书写：Windows 宿主仅 pwsh 可用（`npm`/`npx` 用 `npm.cmd`/`npx.cmd` 形态或跨平台脚本），Linux/macOS 宿主用 bash；避免依赖单一平台的命令与路径写法。
+
 Execute all tests and analyze results. After each test run, make a **routing decision**:
 
 #### Smart Routing Decision (CRITICAL):
