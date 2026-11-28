@@ -32,9 +32,9 @@ const LEGACY_NAMES = /\b(Alice|Bob|Alex|Edward)\b/g;
 const WORKBUDDY_MECHANISMS = ['TeamCreate', 'subagent_type', 'TaskCreate', 'Agent(name=', 'shutdown_request'];
 
 /**
- * Authoritative @deepseek-ai/dsh-* package names for DSH 0.2.2-rc.3.
+ * Authoritative @deepseek-ai/dsh-* package names for DSH 0.2.2-rc.5.
  *
- * SOURCE: packages/bundle/web-app/presets/standard.patch.yml @ tag dsh-v0.2.2-rc.3
+ * SOURCE: packages/bundle/web-app/presets/standard.patch.yml @ tag dsh-v0.2.2-rc.5
  * (the official DeepSeek Harness web-app standard preset).
  *
  * This is a hardcoded copy of the official package set. When the host adds,
@@ -193,7 +193,7 @@ record('a1 package.json 可解析且必填字段齐全', () => {
     assert(Object.prototype.hasOwnProperty.call(pkg, key), `missing field: ${key}`);
   }
   assert(pkg.name === 'dsh-software-company', `name mismatch: ${pkg.name}`);
-  assert(pkg.version === '0.3.1', `version mismatch: ${pkg.version}`);
+  assert(pkg.version === '0.4.0', `version mismatch: ${pkg.version}`);
   assert(pkg.type === 'module', 'type must be module');
   assert(pkg.license === 'MIT', 'license must be MIT');
   assert(String(pkg.repository.url || '').includes('xylon-y/dsh-software-company'), 'repository url mismatch');
@@ -436,13 +436,16 @@ record('g2 SKILL.md 全文 < 8192 字符', () => {
 // (h) README install command + target version
 // ---------------------------------------------------------------------------
 for (const [id, rel] of [['h1', 'README.md'], ['h2', 'README.en.md']]) {
-  record(`${id} ${rel} 含安装命令与 0.2.2-rc.3`, () => {
+  record(`${id} ${rel} 含安装命令、rc.5 目标与 rc.3 兼容线`, () => {
     const text = read(rel);
     assert(text.includes('github:xylon-y/dsh-software-company'), `${rel} missing install command`);
-    assert(text.includes('0.2.2-rc.3'), `${rel} missing target version`);
+    assert(text.includes('0.2.2-rc.5'), `${rel} missing rc.5 target version`);
+    assert(text.includes('dsh-v0.2.2-rc.5'), `${rel} missing rc.5 target tag`);
+    assert(text.includes('0.4.0'), `${rel} missing plugin version 0.4.0`);
+    assert(text.includes('0.2.2-rc.3'), `${rel} missing rc.3 compatibility floor`);
     assert(text.includes('node scripts/verify.mjs'), `${rel} missing verify command`);
     assert(text.includes('--dump-config'), `${rel} missing --dump-config self-check`);
-    return 'install + version + verify + dump-config';
+    return 'install + rc.5 target + rc.3 compat + verify + dump-config';
   });
 }
 
@@ -694,6 +697,40 @@ record('l3 lead 兜底节存在（prefix 与 agents MD 均含「失败与超时�
   assert(prefixes[0].body.includes('失败与超时兜底'), 'lead prefix missing 失败与超时兜底 section');
   assert(read(PRESETS[0].file).includes('失败与超时兜底'), 'agents/software-team-lead.md missing 失败与超时兜底 section');
   return 'present in prefix + agents md';
+});
+
+// ---------------------------------------------------------------------------
+// (m) 0.4.0 / rc.5 adaptation: compatibility metadata + honest verification
+// ---------------------------------------------------------------------------
+record('m1 compatibility.json 版本与目标宿主字段对齐 rc.5', () => {
+  const meta = JSON.parse(read('compatibility.json'));
+  assert(meta.pluginVersion === '0.4.0', `pluginVersion mismatch: ${meta.pluginVersion}`);
+  assert(meta.targetHostVersion === '0.2.2-rc.5', `targetHostVersion mismatch: ${meta.targetHostVersion}`);
+  assert(meta.targetHostTag === 'dsh-v0.2.2-rc.5', `targetHostTag mismatch: ${meta.targetHostTag}`);
+  assert(meta.engines.dsh === '>=0.2.2-rc.3', `engines.dsh floor mismatch: ${meta.engines.dsh}`);
+  assert(meta.changeSummaryFrom.to === '0.4.0 / dsh-v0.2.2-rc.5', `changeSummaryFrom.to mismatch: ${meta.changeSummaryFrom.to}`);
+  return 'plugin=0.4.0 target=0.2.2-rc.5 tag=dsh-v0.2.2-rc.5 floor=rc.3';
+});
+
+record('m2 runtimeVerification 如实标注 rc.3 实测与 rc.5 待真机', () => {
+  const meta = JSON.parse(read('compatibility.json'));
+  const text = typeof meta.runtimeVerification === 'string' ? meta.runtimeVerification : '';
+  assert(text.includes('0.2.2-rc.3'), 'runtimeVerification missing rc.3 kernel marker');
+  assert(text.includes('0.2.2-rc.5'), 'runtimeVerification missing rc.5 target marker');
+  assert(/PENDING/i.test(text), 'runtimeVerification missing PENDING marker');
+  assert(/STATIC SELF-CHECK/i.test(text), 'runtimeVerification missing static self-check marker');
+  assert(!/rc\.5[^.]*(verified on|passed)/i.test(text), 'runtimeVerification must not claim rc.5 runtime verification');
+  return 'rc.3 verified / rc.5 static-only + PENDING';
+});
+
+record('m3 两版 README 含 rc.5 搜索路由关键术语', () => {
+  const terms = ['llmProvider', 'requestContext()', 'searchProvider', 'Search API', 'Messages'];
+  for (const rel of ['README.md', 'README.en.md']) {
+    const text = read(rel);
+    const hits = terms.filter((term) => text.includes(term));
+    assert(hits.length >= 4, `${rel} rc.5 search terms hit ${hits.length}/5: ${hits.join(', ')}`);
+  }
+  return 'zh + en >= 4/5 search terms';
 });
 
 // ---------------------------------------------------------------------------

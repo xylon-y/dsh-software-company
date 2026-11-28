@@ -1,11 +1,11 @@
 {
   "plugin": "dsh-software-company",
-  "pluginVersion": "0.3.1",
+  "pluginVersion": "0.4.0",
   "bundleType": "pure-configuration",
   "patch": "./cordis.patch.yml",
   "targetHost": "DeepSeek Harness (DSH)",
-  "targetHostVersion": "0.2.2-rc.3",
-  "targetHostTag": "dsh-v0.2.2-rc.3",
+  "targetHostVersion": "0.2.2-rc.5",
+  "targetHostTag": "dsh-v0.2.2-rc.5",
   "engines": {
     "node": ">=24.9.0",
     "dsh": ">=0.2.2-rc.3"
@@ -15,16 +15,16 @@
     "description": "Zero-dependency static self-check of package.json, cordis.patch.yml, persona prefixes, agent prompts, the optional skill, and both READMEs."
   },
   "configDumpSelfCheck": "dsh --dump-config",
-  "runtimeVerification": "verified on DSH NEXT desktop (kernel 0.2.2-rc.3): 5 presets loaded, lead preset spawned all 4 delegate_to_* members successfully",
+  "runtimeVerification": "rc.3: verified on DSH NEXT desktop (kernel 0.2.2-rc.3): 5 presets loaded, lead preset spawned all 4 delegate_to_* members successfully. rc.5: STATIC SELF-CHECK ONLY (node scripts/verify.mjs); real-host verification on 0.2.2-rc.5 is PENDING — no rc.5 runtime claim is made.",
   "changeSummaryFrom": {
-    "from": "0.3.0 / dsh-v0.2.2-rc.3",
-    "to": "0.3.1 / dsh-v0.2.2-rc.3",
+    "from": "0.3.1 / dsh-v0.2.2-rc.3",
+    "to": "0.4.0 / dsh-v0.2.2-rc.5",
     "changes": [
-      "CI gate: new .github/workflows/verify.yml runs node scripts/verify.mjs on push/PR and greps agents/, skills/, and cordis.patch.yml for the template-variable opener (two consecutive left curly braces) with explicit exit-code handling; the e2e-smoke job stays disabled because public CI has no LLM credentials",
-      "Lead persona gains a failure/timeout fallback section (wait_agent timeout wait -> list_agents status check -> send_message to probe or request a re-send -> interrupt_agent then re-delegate with the interruption point) and a peer-consult-via-lead section, mirrored verbatim in agents/software-team-lead.md",
-      "README (zh + en) documents that the capability matrix lists 0.3.0-new packages only, and describes the baseline tool surface shared by all 5 presets (tool-web fetch/searchTimeoutMs, platform-mutually-exclusive tool-bash/tool-pwsh, etc.)",
-      "Engineer and QA prompts each gain one line of cross-platform shell guidance (Windows hosts: pwsh only; Linux/macOS hosts: bash)",
-      ".gitignore now ignores .tmp/ (local development residue that may contain host dumps holding the literal template opener)"
+      "版本标识：插件版本 0.3.1 -> 0.4.0，目标宿主 0.2.2-rc.3 / dsh-v0.2.2-rc.3 -> 0.2.2-rc.5 / dsh-v0.2.2-rc.5；engines.dsh 下限保持 >=0.2.2-rc.3，继续兼容 rc.3 / rc.4 宿主。",
+      "搜索路由说明：README (zh + en) 新增 rc.5 网页搜索默认行为 —— DeepSeek 模型走 Messages 服务端搜索、其他路由与非模型请求走 DeepSeek Search API，宿主 `WebSearchRequest` 新增可选 `llmProvider`、`web_search` 从 `agent.session.requestContext()` 读取路由；本 bundle 不自设 `web.searchProvider`，`tool-web` 仍为 `fetch: true` / `searchTimeoutMs: 60000`。",
+      "Prompt 澄清与兜底：PM 的 Open Questions 明确经 `send_message` 回传主理人、由主理人持有 `ask_user_question` 代做结构化澄清；lead 的「失败与超时兜底」新增 CONTENT_REFUSED（rc.4 起 DeepSeek `refusal` finish code 变更）内容策略拒答处置；architect / engineer / QA 的团队协作节各加第 6 条能力边界。",
+      "静态自检新增 m1 / m2 / m3 断言：`compatibility.json` 版本与目标宿主字段、`runtimeVerification` 双态标注、两版 README 的 rc.5 搜索路由关键术语；h1 / h2 同时校验 rc.5 目标与 rc.3 兼容线；总计 39 项检查。",
+      "如实标注：`runtimeVerification` 明确 rc.3 真机实测通过、rc.5 仅静态自检且真机验证待办，README 已知限制 #1 同步声明，不宣称任何 rc.5 运行时结论。"
     ]
   },
   "notes": [

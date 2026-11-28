@@ -2,7 +2,7 @@
 
 > 中文文档（即本文件，GitHub 首页默认展示）。English version: [README.en.md]
 
-把 WorkBuddy `software-company` 专家团（1 主理人 + 4 成员）适配为 **DeepSeek Harness（DSH）0.2.2-rc.3** 可安装的**纯配置 Bundle**。安装后宿主会多出 5 个 Agent Preset：1 个主理人 + 4 个成员，主理人通过 4 个具名委派工具按 SOP 编排交付。
+把 WorkBuddy `software-company` 专家团（1 主理人 + 4 成员）适配为 **DeepSeek Harness（DSH）0.2.2-rc.5** 可安装的**纯配置 Bundle**（宿主门控仍为 `>=0.2.2-rc.3`，rc.3 / rc.4 宿主继续兼容）。安装后宿主会多出 5 个 Agent Preset：1 个主理人 + 4 个成员，主理人通过 4 个具名委派工具按 SOP 编排交付。
 
 本包**零 JS 入口**：不提供运行时代码、不声明任何 `dependencies` / `peerDependencies`、没有构建脚本；能力全部来自宿主自带的 `@deepseek-ai/dsh-*` 包。所有角色提示词以 `@deepseek-ai/dsh-persona` 的 `prefix` 内联进各自的 preset，并同时以 `agents/*.md` 提供可读副本（两者由静态自检保证逐字一致）。
 
@@ -15,14 +15,34 @@
 | 项目 | 值 |
 |------|-----|
 | 目标宿主 | DeepSeek Harness（DSH） |
-| 目标宿主版本 | `0.2.2-rc.3` |
-| 官方 tag | `dsh-v0.2.2-rc.3` |
+| 目标宿主版本 | `0.2.2-rc.5` |
+| 官方 tag | `dsh-v0.2.2-rc.5` |
 | Node 要求 | `>=24.9.0`（`engines.node`） |
 | 宿主门控 | `engines.dsh: ">=0.2.2-rc.3"` |
-| 插件版本 | `0.3.1` |
+| 插件版本 | `0.4.0` |
 | Bundle 类型 | 纯配置（patch 层：`./cordis.patch.yml`） |
 | 适用 profile | `web`（桌面端 / headless 均自带 `@deepseek-ai/dsh-*` 包） |
 | License | MIT |
+
+---
+
+### rc.5 网页搜索默认行为（按路由选择）
+
+自 DSH `0.2.2-rc.5` 起，网页搜索默认按**模型请求的路由**选择提供方：DeepSeek 模型走 **Messages 服务端搜索**（搜索不按次收费）；其他路由以及模型请求之外的场景走 **DeepSeek Search API**。宿主侧 `WebSearchRequest` 新增可选字段 `llmProvider`，`web_search` 工具从 `agent.session.requestContext()` 读取当前路由；`dsh-base` 的 patch 不再固定 `web.searchProvider`。
+
+本 bundle **不自设** `web.searchProvider`，`tool-web` 参数仍与官方 `standard` preset 对齐（`fetch: true`、`searchTimeoutMs: 60000`）。提供方由宿主设置决定：进入 **设置 → 插件 → 网页搜索与获取**，选择「自动」（按上述路由规则）或固定某一 provider。
+
+---
+
+## 0.4.0 / rc.5 增量适配说明
+
+本次从 `0.3.1` / `dsh-v0.2.2-rc.3` 升级到 `0.4.0` / `dsh-v0.2.2-rc.5`，改动如下：
+
+1. **版本标识**：插件版本升为 `0.4.0`，目标宿主与目标 tag 对齐 `0.2.2-rc.5` / `dsh-v0.2.2-rc.5`；`engines.dsh` 下限仍为 `>=0.2.2-rc.3`，rc.3 / rc.4 宿主继续兼容。
+2. **搜索路由说明**：新增上节「rc.5 网页搜索默认行为（按路由选择）」，说明 `llmProvider` / `requestContext()` 与 Messages / Search API 的分工；本包不自设 `web.searchProvider`，`tool-web` 参数不变。
+3. **prompt 澄清、兜底与边界**：产品经理的 Open Questions 改为经 `send_message` 回传主理人、由主理人代做结构化澄清；主理人「失败与超时兜底」新增 `CONTENT_REFUSED` 内容策略拒答处置（rc.4 起）；架构师、工程师、QA 的团队协作节各加第 6 条能力边界。
+4. **自检断言**：`scripts/verify.mjs` 新增 m1 / m2 / m3 三项断言（compatibility 版本字段、双态验证标注、两版 README 搜索路由术语），h1 / h2 同时校验 rc.5 目标与 rc.3 兼容线，总计 39 项检查。
+5. **如实标注**：`runtimeVerification` 与下文「已知限制」#1 明确 rc.3 真机实测、rc.5 仅静态自检且真机验证待办，不宣称 rc.5 运行时结论。
 
 ---
 
@@ -81,6 +101,8 @@ dsh plugin --profile web add github:xylon-y/dsh-software-company
 ```
 https://github.com/xylon-y/dsh-software-company
 ```
+
+> **版本建议**：rc.5 宿主为推荐目标；rc.3 / rc.4 宿主仍兼容（`engines.dsh` 下限保持 `>=0.2.2-rc.3`）。升级前建议备份 `~/.dsh` 配置目录。
 
 ### 安装后
 
@@ -161,12 +183,12 @@ dsh --dump-config
 
 ## 已知限制（如实标注）
 
-1. **真机已验证**：已在 DSH NEXT 桌面端（Electron，内核 `0.2.2-rc.3`）实测：5 个 preset 全部加载成功，主理人 preset 的 4 个 `delegate_to_*` 工具全部可用，4 名成员均被正确委派并各自正确自报身份（齐活林 / 许清楚 / 高见远 / 寇豆码 / 严过关）。仍建议在自有宿主上跑一次 `dsh --dump-config` 复核组合配置。`compatibility.json` 中 `runtimeVerification` 已如实记录该结果。
+1. **验证状态（如实标注）**：`0.2.2-rc.3` 桌面端已实测（5 个 preset 全部加载、4 个 `delegate_to_*` 工具可用、4 名成员正确自报身份）；**`0.2.2-rc.5` 仅完成静态自检，尚未在真机验证**，请勿据本包推断 rc.5 的运行时结论。仍建议在自有宿主上跑一次 `dsh --dump-config` 复核组合配置。`compatibility.json` 的 `runtimeVerification` 同步记录该状态。
 2. **纯配置 Bundle**：不提供自定义运行时工具、UI 或 JS 入口；所有能力依赖宿主 profile 自带的 `@deepseek-ai/dsh-*` 包。
 3. **token 开销**：完整 SOP 作为 persona `prefix` 注入系统提示，每轮对话都会携带，会增加每轮 token 消耗。
 4. **消息拓扑**：DSH 的 `send_message` 只支持直接父/子通信，成员之间不能互相直连 —— 这恰好满足原 SOP「所有跨成员信息流经主理人中转」的铁律，但也意味着无法做成员间横向协商。
 5. **不要覆盖官方 `standard` preset**：本 bundle 只 `insert` 全新的 `sc-` 前缀行，不改动 `agent-preset-registry` / `system-prompt` / `skill-filesystem` / `tool-skill` / `agent-loop` 等宿主顶层行；请勿手工把它改成 `replace`。
-6. **已启用工具的参数与官方 standard 对齐（工具面是刻意收窄的子集）**：本包启用核心编码工具；`plan` / `schedule` / `workflow` 刻意未启用，`goal` 仅主理人、`office` 仅产品经理与工程师（见上文「能力启用矩阵（0.3.0）」）。对已启用的工具，参数与官方 standard 保持一致：shell 工具按宿主平台条件禁用 —— `@deepseek-ai/dsh-tool-bash` 在 win32 禁用、`@deepseek-ai/dsh-tool-pwsh` 在非 win32 禁用（`disabled` 使用 `!!js` 表达式在 patch 层求值）；`tool-fs` 关闭 `applyPatch`、`tool-fs-search` 关闭 `sampleOverCapGlobResults`、`tool-todo` 开启 `allowParallelInProgress`、`tool-web` 开启 `fetch` 并设 `searchTimeoutMs: 60000`、`compaction-tool-result-pruner` 设 `thresholdChars: 8192` / `headChars: 4096` / `tailChars: 1024`。
+6. **已启用工具的参数与官方 standard 对齐（工具面是刻意收窄的子集）**：本包启用核心编码工具；`plan` / `schedule` / `workflow` 刻意未启用，`goal` 仅主理人、`office` 仅产品经理与工程师（见上文「能力启用矩阵（0.3.0）」）。对已启用的工具，参数与官方 standard 保持一致：shell 工具按宿主平台条件禁用 —— `@deepseek-ai/dsh-tool-bash` 在 win32 禁用、`@deepseek-ai/dsh-tool-pwsh` 在非 win32 禁用（`disabled` 使用 `!!js` 表达式在 patch 层求值）；`tool-fs` 关闭 `applyPatch`、`tool-fs-search` 关闭 `sampleOverCapGlobResults`、`tool-todo` 开启 `allowParallelInProgress`、`tool-web` 开启 `fetch` 并设 `searchTimeoutMs: 60000`、`compaction-tool-result-pruner` 设 `thresholdChars: 8192` / `headChars: 4096` / `tailChars: 1024`。本包**不自设** `web.searchProvider`：rc.5 起搜索提供方按模型请求路由由宿主选择（见上节「rc.5 网页搜索默认行为（按路由选择）」），属于宿主行为而非本包参数。
 7. **prompt 变量插值**：DSH 会对 persona `prefix` 做变量插值，未注册变量会导致 prompt 组装失败；本包所有 `prefix` 与 `agents/*.md` 正文均已确保不含模板变量起始符（两个连续的左花括号），自定义修改时请勿引入。
 8. **Node 门控**：`engines.node: ">=24.9.0"` 是 DSH 0.2.2-rc.3 的要求；`scripts/verify.mjs` 本身只用 Node 原生 API，但请在满足门控的环境运行。
 

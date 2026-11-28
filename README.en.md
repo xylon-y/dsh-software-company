@@ -2,7 +2,7 @@
 
 > English version (this file). 中文文档：[README.md]
 
-A **pure-configuration bundle** that adapts the WorkBuddy `software-company` expert team (1 lead + 4 members) into installable **DeepSeek Harness (DSH) 0.2.2-rc.3** agent presets. After installation the host gains 5 Agent Presets: one delivery director (the lead) and four specialists; the lead orchestrates delivery through four named delegation tools following a fixed SOP.
+A **pure-configuration bundle** that adapts the WorkBuddy `software-company` expert team (1 lead + 4 members) into installable **DeepSeek Harness (DSH) 0.2.2-rc.5** agent presets (the host gate stays `>=0.2.2-rc.3`, so rc.3 / rc.4 hosts remain compatible). After installation the host gains 5 Agent Presets: one delivery director (the lead) and four specialists; the lead orchestrates delivery through four named delegation tools following a fixed SOP.
 
 This package has **zero JS entry points**: no runtime code, no `dependencies` / `peerDependencies`, no build scripts. All capabilities come from the `@deepseek-ai/dsh-*` packages already shipped with the host profile. Every persona prompt is inlined into its preset via `@deepseek-ai/dsh-persona` `prefix`, and is also provided as a readable copy under `agents/*.md` (static verification asserts they are byte-for-byte identical).
 
@@ -15,14 +15,34 @@ This package has **zero JS entry points**: no runtime code, no `dependencies` / 
 | Item | Value |
 |------|-------|
 | Target host | DeepSeek Harness (DSH) |
-| Target host version | `0.2.2-rc.3` |
-| Official tag | `dsh-v0.2.2-rc.3` |
+| Target host version | `0.2.2-rc.5` |
+| Official tag | `dsh-v0.2.2-rc.5` |
 | Node requirement | `>=24.9.0` (`engines.node`) |
 | Host gate | `engines.dsh: ">=0.2.2-rc.3"` |
-| Plugin version | `0.3.1` |
+| Plugin version | `0.4.0` |
 | Bundle type | Pure configuration (patch layer: `./cordis.patch.yml`) |
 | Supported profile | `web` (desktop / headless profiles already ship `@deepseek-ai/dsh-*`) |
 | License | MIT |
+
+---
+
+### Web search default in rc.5 (route-based selection)
+
+Since DSH `0.2.2-rc.5`, web search picks its provider by the **model request route**: DeepSeek models use **DeepSeek server-side search over Messages** (search is not charged per call); other routes and non-model-request scenarios use the **DeepSeek Search API**. The host's `WebSearchRequest` gains an optional `llmProvider` field, and the `web_search` tool reads the current route from `agent.session.requestContext()`; the `dsh-base` patch no longer pins `web.searchProvider`.
+
+This bundle does **not** set `web.searchProvider` itself; `tool-web` parameters stay aligned with the official `standard` preset (`fetch: true`, `searchTimeoutMs: 60000`). The provider is chosen in host settings: **Settings -> Plugins -> Web Search & Fetch**, then pick "Auto" (route-based) or a fixed provider.
+
+---
+
+## 0.4.0 / rc.5 incremental notes
+
+This release moves from `0.3.1` / `dsh-v0.2.2-rc.3` to `0.4.0` / `dsh-v0.2.2-rc.5`:
+
+1. **Version identifiers**: the plugin version becomes `0.4.0` and the target host / tag become `0.2.2-rc.5` / `dsh-v0.2.2-rc.5`; the `engines.dsh` floor stays `>=0.2.2-rc.3`, so rc.3 / rc.4 hosts remain compatible.
+2. **Search routing notes**: added the section above, "Web search default in rc.5 (route-based selection)", explaining `llmProvider` / `requestContext()` and the Messages vs Search API split; this bundle does not set `web.searchProvider` itself and `tool-web` parameters are unchanged.
+3. **Prompt clarification, fallback and boundaries**: the PM's Open Questions now route questions through `send_message` to the lead, who owns `ask_user_question` for structured clarification; the lead's failure/timeout fallback gains `CONTENT_REFUSED` handling (since rc.4); the architect, engineer and QA collaboration sections each gain a sixth "capability boundary" item.
+4. **Self-check assertions**: `scripts/verify.mjs` gains m1 / m2 / m3 (compatibility version fields, dual-state verification note, search-routing terms in both READMEs), h1 / h2 now check both the rc.5 target and the rc.3 compatibility line, for 39 checks in total.
+5. **Honest verification status**: `runtimeVerification` and "Known limitations" #1 state that rc.3 was verified on a real host while rc.5 has static self-check only with real-host verification pending; no rc.5 runtime claim is made.
 
 ---
 
@@ -81,6 +101,8 @@ Open **Plugins -> Add plugin** and paste the repository URL:
 ```
 https://github.com/xylon-y/dsh-software-company
 ```
+
+> **Version guidance**: rc.5 hosts are the recommended target; rc.3 / rc.4 hosts remain compatible (`engines.dsh` floor stays `>=0.2.2-rc.3`). Back up your `~/.dsh` configuration directory before upgrading.
 
 ### After installing
 
@@ -161,12 +183,12 @@ Confirm: all five `software-company-*` presets appear in the composed config tre
 
 ## Known limitations (stated honestly)
 
-1. **Verified on a real host**: tested on DSH NEXT desktop (Electron, kernel `0.2.2-rc.3`): all 5 presets loaded, all four `delegate_to_*` tools on the lead preset were available, and all four members were delegated correctly and self-reported the right identity (齐活林 / 许清楚 / 高见远 / 寇豆码 / 严过关). Running `dsh --dump-config` on your own host is still recommended. `runtimeVerification` in `compatibility.json` records this result.
+1. **Verification status (stated honestly)**: verified on DSH NEXT desktop with kernel `0.2.2-rc.3` (all 5 presets loaded, all four `delegate_to_*` tools available, all members self-reported correctly). **`0.2.2-rc.5` has STATIC SELF-CHECK ONLY and has NOT been verified on a real host**; no rc.5 runtime claim is made. Running `dsh --dump-config` on your own host is still recommended. `runtimeVerification` in `compatibility.json` records this state.
 2. **Pure-configuration bundle**: no custom runtime tools, UI, or JS entry points; all capabilities depend on the `@deepseek-ai/dsh-*` packages shipped by the host profile.
 3. **Token overhead**: the full SOP is injected as a persona `prefix` into the system prompt, so it is carried on every turn and increases per-turn token usage.
 4. **Message topology**: DSH `send_message` only supports direct parent/child communication, so members cannot message each other directly. This happens to satisfy the original SOP rule ("all cross-member information flows are relayed by the lead"), but it also prevents lateral member-to-member negotiation.
 5. **Do not overwrite the official `standard` preset**: this bundle only inserts new `sc-`-prefixed rows and never touches host top-level rows such as `agent-preset-registry`, `system-prompt`, `skill-filesystem`, `tool-skill`, `agent-loop`. Do not hand-edit it into a `replace`.
-6. **Enabled tool parameters match the official standard (the tool surface is an intentionally narrow subset)**: this bundle enables the core coding tools; `plan` / `schedule` / `workflow` are deliberately not enabled, `goal` is lead-only and `office` is product-manager + engineer only (see "Capability enablement matrix (0.3.0)" above). For the tools it does enable, parameters match the official standard: shell tools are conditionally disabled per host platform - `@deepseek-ai/dsh-tool-bash` on win32 and `@deepseek-ai/dsh-tool-pwsh` on non-win32 (`disabled` is evaluated in the patch layer via a `!!js` expression); `tool-fs` disables `applyPatch`, `tool-fs-search` disables `sampleOverCapGlobResults`, `tool-todo` enables `allowParallelInProgress`, `tool-web` enables `fetch` with `searchTimeoutMs: 60000`, and `compaction-tool-result-pruner` sets `thresholdChars: 8192` / `headChars: 4096` / `tailChars: 1024`.
+6. **Enabled tool parameters match the official standard (the tool surface is an intentionally narrow subset)**: this bundle enables the core coding tools; `plan` / `schedule` / `workflow` are deliberately not enabled, `goal` is lead-only and `office` is product-manager + engineer only (see "Capability enablement matrix (0.3.0)" above). For the tools it does enable, parameters match the official standard: shell tools are conditionally disabled per host platform - `@deepseek-ai/dsh-tool-bash` on win32 and `@deepseek-ai/dsh-tool-pwsh` on non-win32 (`disabled` is evaluated in the patch layer via a `!!js` expression); `tool-fs` disables `applyPatch`, `tool-fs-search` disables `sampleOverCapGlobResults`, `tool-todo` enables `allowParallelInProgress`, `tool-web` enables `fetch` with `searchTimeoutMs: 60000`, and `compaction-tool-result-pruner` sets `thresholdChars: 8192` / `headChars: 4096` / `tailChars: 1024`. This bundle does **not** set `web.searchProvider` itself: since rc.5 the provider is selected by the host according to the model request route (see "Web search default in rc.5 (route-based selection)" above), which is host behavior rather than a bundle parameter.
 7. **Prompt variable interpolation**: DSH interpolates variables inside the persona `prefix`; unregistered variables break prompt assembly. All `prefix` blocks and `agents/*.md` bodies here are guaranteed free of the template-variable opener (two consecutive left curly braces) - do not introduce one when customizing.
 8. **Node gate**: `engines.node: ">=24.9.0"` is required by DSH 0.2.2-rc.3. `scripts/verify.mjs` itself uses only Node built-ins, but please run it in an environment that satisfies the gate.
 

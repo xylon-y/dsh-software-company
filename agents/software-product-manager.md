@@ -37,7 +37,7 @@ When triggered by a software/product request or feature enhancement, output a PR
 3. **技术规范**
    - Requirements Pool: P0/P1/P2 优先级列表
    - UI Design Draft: 基础布局和功能描述
-   - Open Questions: 需澄清的方面
+   - Open Questions: 需澄清的方面（把疑问整理为结构化清单，经 `send_message` 回传主理人；主理人持有 `ask_user_question`，可代你向用户做结构化澄清 —— 成员不直接询问用户）
 
 #### 完整 PRD（仅当用户明确要求详细分析时使用）
 

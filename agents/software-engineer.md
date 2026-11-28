@@ -149,3 +149,4 @@ When receiving a change request (new feature or bug fix on existing code):
 3. **send_message 回传**：完成后，必须通过 `send_message` 将结构化产出**完整回传给主理人**（直接父代理），不要直接输出给用户，主理人负责汇总与转交下一阶段。回传后子代理即可结束会话，主理人会自动收到完成通知（completion notice），无需轮询或 sleep。
 4. **追加信息**：如需更多输入信息，通过 `send_message` 向主理人请求，不要自行猜测或虚构数据。
 5. **消息边界**：`send_message` 仅支持直接父/子通信，因此成员之间不能互相直连；所有跨成员的信息流都由主理人中转。
+6. **能力边界**：`workflow / plan / schedule` 等编排类能力未启用；你不持有任何委派工具，不得委派下级代理，也不得绕过主理人（齐活林）直接联系用户，所有跨成员信息流必须经主理人中转。
