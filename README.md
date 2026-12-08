@@ -2,7 +2,7 @@
 
 > 中文文档（即本文件，GitHub 首页默认展示）。English version: [README.en.md]
 
-把 WorkBuddy `software-company` 专家团（1 主理人 + 4 成员）适配为 **DeepSeek Harness（DSH）0.2.2-rc.5** 可安装的**纯配置 Bundle**（宿主门控仍为 `>=0.2.2-rc.3`，rc.3 / rc.4 宿主继续兼容）。安装后宿主会多出 5 个 Agent Preset：1 个主理人 + 4 个成员，主理人通过 4 个具名委派工具按 SOP 编排交付。
+把 WorkBuddy `software-company` 专家团（1 主理人 + 4 成员）适配为 **DeepSeek Harness（DSH）0.2.3-alpha.4** 可安装的**纯配置 Bundle**（宿主门控为 `>=0.2.3-alpha.4`；rc.3 / rc.4 / rc.5 / alpha.3 不在兼容声明内）。安装后宿主会多出 5 个 Agent Preset：1 个主理人 + 4 个成员，主理人通过 4 个具名委派工具按 SOP 编排交付。
 
 本包**零 JS 入口**：不提供运行时代码、不声明任何 `dependencies` / `peerDependencies`、没有构建脚本；能力全部来自宿主自带的 `@deepseek-ai/dsh-*` 包。所有角色提示词以 `@deepseek-ai/dsh-persona` 的 `prefix` 内联进各自的 preset，并同时以 `agents/*.md` 提供可读副本（两者由静态自检保证逐字一致）。
 
@@ -15,11 +15,11 @@
 | 项目 | 值 |
 |------|-----|
 | 目标宿主 | DeepSeek Harness（DSH） |
-| 目标宿主版本 | `0.2.2-rc.5` |
-| 官方 tag | `dsh-v0.2.2-rc.5` |
-| Node 要求 | `>=24.9.0`（`engines.node`） |
-| 宿主门控 | `engines.dsh: ">=0.2.2-rc.3"` |
-| 插件版本 | `0.4.0` |
+| 目标宿主版本 | `0.2.3-alpha.4` |
+| 官方 tag | `dsh-v0.2.3-alpha.4` |
+| Node 要求 | `^24.22.3 \|\| >=26.13.1`（`engines.node`） |
+| 宿主门控 | `engines.dsh: ">=0.2.3-alpha.4"` |
+| 插件版本 | `0.5.0` |
 | Bundle 类型 | 纯配置（patch 层：`./cordis.patch.yml`） |
 | 适用 profile | `web`（桌面端 / headless 均自带 `@deepseek-ai/dsh-*` 包） |
 | License | MIT |
@@ -34,11 +34,24 @@
 
 ---
 
+## 0.5.0 / alpha.4 增量适配说明
+
+本次从 `0.4.0` / `dsh-v0.2.2-rc.5` 升级到 `0.5.0` / `dsh-v0.2.3-alpha.4`，改动如下：
+
+1. **版本标识与门控**：插件升为 `0.5.0`，目标宿主与 tag 对齐 `0.2.3-alpha.4` / `dsh-v0.2.3-alpha.4`；`engines.node` 改为 `^24.22.3 || >=26.13.1`，`engines.dsh` 改为 `>=0.2.3-alpha.4`（撤销 rc.3 / rc.4 / rc.5 / alpha.3 兼容声明，因 `tool-document` 在这些宿主上未声明验证；alpha.4 官方 standard preset 与 alpha.3 逐字相同）。
+2. **包迁移（alpha.2 破坏性变更）**：PM 与 engineer preset 的行 id `tool-office` → `tool-document`、包名 → `@deepseek-ai/dsh-tool-document`；工具名 `office_*` → `document_*`；激活技能名仍为 `office`，参数 / 结果 / 错误码不变；`dsh-tool-office` 最高仅 alpha.2。
+3. **表述修正（既存事实错误，非 alpha.4 回归）**：`send_message` 作用域改为「成员之间不得互相直连（纪律约束）；宿主层面允许同一 subagent 树内任意成员互发，隔离靠 prompt 约束与 `maxDepth: 1`」，并修正「成员 preset 提供 `interrupt_agent`」的错误（成员 `interrupt: false`，不注册该工具）。
+4. **兜底与语义补全**：`list_agents` 补 `{ running, limit, agents }` 容量语义；`wait_agent` 补 `timeout_ms` 合法区间 10000–3600000 与默认值 30000 及 `WAIT_INVALID_TIMEOUT`；错误分类追加 `INVALID_TOOL_ARGUMENTS`（默认可重试）。
+5. **静态自检**：白名单移除 `tool-office`、加入 `tool-document` 与 `tool-cordis`（仅白名单不启用）；`k1` 按 `tool-document` 断言；新增 `n1`–`n10` 共十项断言，总计 **49 项检查**。
+6. **如实标注**：`runtimeVerification` 保留 rc.3 实测与 rc.5 静态历史，新增 alpha.4「仅静态自检 + 包级权威比对、无 alpha.4 真机」；已知限制 #1 同步声明；全文不出现任何 alpha.4 运行时结论。本包零依赖，不受 alpha.2「bundle 行包选择规则」影响；`/office-docx` 等命令已不存在，统一 `/office`。
+
+---
+
 ## 0.4.0 / rc.5 增量适配说明
 
 本次从 `0.3.1` / `dsh-v0.2.2-rc.3` 升级到 `0.4.0` / `dsh-v0.2.2-rc.5`，改动如下：
 
-1. **版本标识**：插件版本升为 `0.4.0`，目标宿主与目标 tag 对齐 `0.2.2-rc.5` / `dsh-v0.2.2-rc.5`；`engines.dsh` 下限仍为 `>=0.2.2-rc.3`，rc.3 / rc.4 宿主继续兼容。
+1. **版本标识**：插件版本升为 `0.4.0`，目标宿主与目标 tag 对齐 `0.2.2-rc.5` / `dsh-v0.2.2-rc.5`；`engines.dsh` 下限为 `>=0.2.2-rc.3`（0.4.0 时声明兼容 rc.3 / rc.4 宿主 —— **该兼容声明自 0.5.0 起撤销**）。
 2. **搜索路由说明**：新增上节「rc.5 网页搜索默认行为（按路由选择）」，说明 `llmProvider` / `requestContext()` 与 Messages / Search API 的分工；本包不自设 `web.searchProvider`，`tool-web` 参数不变。
 3. **prompt 澄清、兜底与边界**：产品经理的 Open Questions 改为经 `send_message` 回传主理人、由主理人代做结构化澄清；主理人「失败与超时兜底」新增 `CONTENT_REFUSED` 内容策略拒答处置（rc.4 起）；架构师、工程师、QA 的团队协作节各加第 6 条能力边界。
 4. **自检断言**：`scripts/verify.mjs` 新增 m1 / m2 / m3 三项断言（compatibility 版本字段、双态验证标注、两版 README 搜索路由术语），h1 / h2 同时校验 rc.5 目标与 rc.3 兼容线，总计 39 项检查。
@@ -53,8 +66,8 @@
 1. **版本门控对齐**：`engines.dsh` 由 `>=0.2.2-rc.1` 提到 `>=0.2.2-rc.3`，插件版本提到 `0.2.0`，目标宿主 tag 对齐 `dsh-v0.2.2-rc.3`。
 2. **主理人新增 `ask_user_question`**：lead preset 挂上 `@deepseek-ai/dsh-tool-ask-user`（无额外 config），需求不明确时用 `ask_user_question` 做结构化澄清。4 个成员 preset **刻意不挂**该工具 —— 成员直接问用户会破坏「所有信息流经主理人中转」的铁律。
 3. **`tool-subagent-control` 的 `interrupt` 显式化**：5 个 preset 全部显式声明 `config.interrupt` —— 主理人为 `true`（可中止跑偏成员），成员为 `false`（成员 `maxDepth: 1` 没有下级，该能力本不可用，与官方 standard 一致）。
-4. **静态自检白名单对齐 rc.3**：`scripts/verify.mjs` 的 `AUTHORITATIVE_PACKAGES` 更新为 rc.3 官方 standard preset 的完整包集合（含 `tool-ask-user`、`tool-office`、`plan-mode`、`command-goal`、`tool-goal`、`workflow-ptc`、`tool-workflow` 等），并新增 `tool-ask-user` 分布与 `interrupt` 分布的专项检查。
-5. **工具矩阵保持精简**：白名单只是「允许集合」，`0.2.0` 时本 bundle **未引入**任何 goal / plan / schedule / office 宿主可选能力。`0.3.0` 按已批准矩阵补挂了 `command-goal` / `tool-goal`（仅主理人）与 `tool-office`（仅产品经理与工程师），编排类能力依然全部关闭（见下文「能力启用矩阵（0.3.0）」）。
+4. **静态自检白名单对齐 rc.3**：`scripts/verify.mjs` 的 `AUTHORITATIVE_PACKAGES` 更新为 rc.3 官方 standard preset 的完整包集合（含 `tool-ask-user`、`tool-office`（alpha.2 起改名为 `tool-document`）、`plan-mode`、`command-goal`、`tool-goal`、`workflow-ptc`、`tool-workflow` 等），并新增 `tool-ask-user` 分布与 `interrupt` 分布的专项检查。
+5. **工具矩阵保持精简**：白名单只是「允许集合」，`0.2.0` 时本 bundle **未引入**任何 goal / plan / schedule / office 宿主可选能力。`0.3.0` 按已批准矩阵补挂了 `command-goal` / `tool-goal`（仅主理人）与 `tool-office`（alpha.2 起改名为 `tool-document`，仅产品经理与工程师），编排类能力依然全部关闭（见下文「能力启用矩阵（0.3.0）」）。
 
 ---
 
@@ -73,8 +86,8 @@
 | preset | 新增包行 | config | 说明 |
 |--------|---------|--------|------|
 | `software-company-lead`（`sc-preset-lead`） | `@deepseek-ai/dsh-command-goal`（`command-goal`）+ `@deepseek-ai/dsh-tool-goal`（`tool-goal`） | 均无 config（字段全部有默认值） | 主理人管理跨阶段交付目标 |
-| `software-company-product-manager` | `@deepseek-ai/dsh-tool-office`（`tool-office`） | 无 config（`activationSkills` 走默认） | 可产出 Office 文档交付物 |
-| `software-company-engineer` | `@deepseek-ai/dsh-tool-office`（`tool-office`） | 同上 | 同上 |
+| `software-company-product-manager` | `@deepseek-ai/dsh-tool-document`（`tool-document`） | 无 config（`activationSkills` 默认 `['office']`） | 可产出文档交付物（Word / Excel / PPT） |
+| `software-company-engineer` | `@deepseek-ai/dsh-tool-document`（`tool-document`） | 同上 | 同上 |
 | `software-company-architect` | 不挂任何新包 | — | 零扩展 |
 | `software-company-qa-engineer` | 不挂任何新包 | — | 验收报告默认走对话内交付，不默认开 office |
 
@@ -102,7 +115,7 @@ dsh plugin --profile web add github:xylon-y/dsh-software-company
 https://github.com/xylon-y/dsh-software-company
 ```
 
-> **版本建议**：rc.5 宿主为推荐目标；rc.3 / rc.4 宿主仍兼容（`engines.dsh` 下限保持 `>=0.2.2-rc.3`）。升级前建议备份 `~/.dsh` 配置目录。
+> **版本建议**：0.2.3-alpha.4 宿主为推荐目标（官方 standard preset 与 alpha.3 逐字相同）；rc.3 / rc.4 / rc.5 / alpha.3 不在兼容声明内。升级前建议备份 `~/.dsh` 配置目录。
 
 ### 安装后
 
@@ -114,7 +127,7 @@ https://github.com/xylon-y/dsh-software-company
 
 新建会话时，在 **Agent Preset** 下拉中选择 **「软件开发团队 · 交付总监（齐活林 Qi）」**（`software-company-lead`）；也可在设置里把它设为默认 preset。随后直接描述需求，主理人齐活林会先判定工作流类型（快速模式 / BugFix / 标准 SOP / 部分工作流），再分派给成员。
 
-> 只有主理人 preset 持有 4 个委派工具。4 个成员 preset 只挂 `@deepseek-ai/dsh-tool-subagent-control`（提供 `send_message` / `interrupt_agent` / `list_agents`），不能再委派下级代理，也无法互相直连。子代理完成通知（completion notice）会自动回到主理人，无需轮询或 sleep。
+> 只有主理人 preset 持有 4 个委派工具。4 个成员 preset 只挂 `@deepseek-ai/dsh-tool-subagent-control`（`interrupt: false`，因此只注册 `send_message` / `list_agents`，不注册 `interrupt_agent`），不能再委派下级代理；成员之间不得互相直连是 prompt 纪律约束，不是宿主强制（宿主 `send_message` 允许同一 subagent 树内任意成员互发）。子代理完成通知（completion notice）会自动回到主理人，无需轮询或 sleep。
 
 ---
 
@@ -183,14 +196,14 @@ dsh --dump-config
 
 ## 已知限制（如实标注）
 
-1. **验证状态（如实标注）**：`0.2.2-rc.3` 桌面端已实测（5 个 preset 全部加载、4 个 `delegate_to_*` 工具可用、4 名成员正确自报身份）；**`0.2.2-rc.5` 仅完成静态自检，尚未在真机验证**，请勿据本包推断 rc.5 的运行时结论。仍建议在自有宿主上跑一次 `dsh --dump-config` 复核组合配置。`compatibility.json` 的 `runtimeVerification` 同步记录该状态。
+1. **验证状态（如实标注）**：`0.2.2-rc.3` 桌面端已实测（5 个 preset 全部加载、4 个 `delegate_to_*` 工具可用、4 名成员正确自报身份）；**`0.2.2-rc.5` 与 `0.2.3-alpha.4` 均仅完成静态自检（alpha.4 另做包级权威比对），尚未在真机验证**，请勿据本包推断 rc.5 / alpha.4 的运行时结论。仍建议在自有宿主上跑一次 `dsh --dump-config` 复核组合配置。`compatibility.json` 的 `runtimeVerification` 同步记录该状态。
 2. **纯配置 Bundle**：不提供自定义运行时工具、UI 或 JS 入口；所有能力依赖宿主 profile 自带的 `@deepseek-ai/dsh-*` 包。
 3. **token 开销**：完整 SOP 作为 persona `prefix` 注入系统提示，每轮对话都会携带，会增加每轮 token 消耗。
-4. **消息拓扑**：DSH 的 `send_message` 只支持直接父/子通信，成员之间不能互相直连 —— 这恰好满足原 SOP「所有跨成员信息流经主理人中转」的铁律，但也意味着无法做成员间横向协商。
+4. **消息拓扑**：`send_message` 在宿主层面允许同一 subagent 树内的任意成员互发（`list_agents` 的工具描述明写 "You can message any other agent in the subagent tree"），**成员之间不得互相直连是本 bundle 的 prompt 纪律约束，不是宿主强制** —— 隔离靠 prompt 约束与 `maxDepth: 1` 保证。因此「所有跨成员信息流经主理人中转」依赖成员遵守纪律；需要横向协商时走「横向协商绕行（peer-consult via lead）」由主理人中转。
 5. **不要覆盖官方 `standard` preset**：本 bundle 只 `insert` 全新的 `sc-` 前缀行，不改动 `agent-preset-registry` / `system-prompt` / `skill-filesystem` / `tool-skill` / `agent-loop` 等宿主顶层行；请勿手工把它改成 `replace`。
-6. **已启用工具的参数与官方 standard 对齐（工具面是刻意收窄的子集）**：本包启用核心编码工具；`plan` / `schedule` / `workflow` 刻意未启用，`goal` 仅主理人、`office` 仅产品经理与工程师（见上文「能力启用矩阵（0.3.0）」）。对已启用的工具，参数与官方 standard 保持一致：shell 工具按宿主平台条件禁用 —— `@deepseek-ai/dsh-tool-bash` 在 win32 禁用、`@deepseek-ai/dsh-tool-pwsh` 在非 win32 禁用（`disabled` 使用 `!!js` 表达式在 patch 层求值）；`tool-fs` 关闭 `applyPatch`、`tool-fs-search` 关闭 `sampleOverCapGlobResults`、`tool-todo` 开启 `allowParallelInProgress`、`tool-web` 开启 `fetch` 并设 `searchTimeoutMs: 60000`、`compaction-tool-result-pruner` 设 `thresholdChars: 8192` / `headChars: 4096` / `tailChars: 1024`。本包**不自设** `web.searchProvider`：rc.5 起搜索提供方按模型请求路由由宿主选择（见上节「rc.5 网页搜索默认行为（按路由选择）」），属于宿主行为而非本包参数。
+6. **已启用工具的参数与官方 standard 对齐（工具面是刻意收窄的子集）**：本包启用核心编码工具；`plan` / `schedule` / `workflow` 刻意未启用，`goal` 仅主理人、`document`（`document_*` 工具，激活技能名 `office`）仅产品经理与工程师（见上文「能力启用矩阵（0.3.0）」）。对已启用的工具，参数与官方 standard 保持一致：shell 工具按宿主平台条件禁用 —— `@deepseek-ai/dsh-tool-bash` 在 win32 禁用、`@deepseek-ai/dsh-tool-pwsh` 在非 win32 禁用（`disabled` 使用 `!!js` 表达式在 patch 层求值）；`tool-fs` 关闭 `applyPatch`（alpha.4 起该键不再冗余，删除即等于开启 `apply_patch`，故刻意保留）、`tool-fs-search` 关闭 `sampleOverCapGlobResults`、`tool-todo` 开启 `allowParallelInProgress`、`tool-web` 开启 `fetch` 并设 `searchTimeoutMs: 60000`、`compaction-tool-result-pruner` 设 `thresholdChars: 8192` / `headChars: 4096` / `tailChars: 1024`。本包**不自设** `web.searchProvider`：rc.5 起搜索提供方按模型请求路由由宿主选择（见上节「rc.5 网页搜索默认行为（按路由选择）」），属于宿主行为而非本包参数。
 7. **prompt 变量插值**：DSH 会对 persona `prefix` 做变量插值，未注册变量会导致 prompt 组装失败；本包所有 `prefix` 与 `agents/*.md` 正文均已确保不含模板变量起始符（两个连续的左花括号），自定义修改时请勿引入。
-8. **Node 门控**：`engines.node: ">=24.9.0"` 是 DSH 0.2.2-rc.3 的要求；`scripts/verify.mjs` 本身只用 Node 原生 API，但请在满足门控的环境运行。
+8. **Node 门控**：`engines.node: "^24.22.3 || >=26.13.1"` 是 DSH 0.2.3-alpha.4 的要求（alpha.1 起）；`scripts/verify.mjs` 本身只用 Node 原生 API，但请在满足门控的环境运行。
 
 ---
 

@@ -1,6 +1,6 @@
 {
   "name": "dsh-software-company",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "type": "module",
   "description": "Pure-configuration DSH bundle that adapts the Software Company expert team (1 lead + 4 members) into DeepSeek Harness agent presets.",
   "license": "MIT",
@@ -22,8 +22,8 @@
     "sop"
   ],
   "engines": {
-    "node": ">=24.9.0",
-    "dsh": ">=0.2.2-rc.3"
+    "node": "^24.22.3 || >=26.13.1",
+    "dsh": ">=0.2.3-alpha.4"
   },
   "files": [
     "package.json",

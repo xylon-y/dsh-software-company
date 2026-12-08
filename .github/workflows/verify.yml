@@ -1,6 +1,6 @@
 # ============================================================================
 # GitHub Actions —— 在 push/PR 自动跑静态自检（B1 / E2）
-# 本 bundle 零第三方依赖，仅需 Node >= 24.9.0（engines.node 门控）。
+# 本 bundle 零第三方依赖，仅需 Node ^24.22.3 || >=26.13.1（engines.node 门控）。
 # ============================================================================
 
 name: verify
@@ -18,10 +18,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Node (>= 24.9.0 per engines.node)
+      - name: Setup Node (^24.22.3 || >=26.13.1 per engines.node)
         uses: actions/setup-node@v4
         with:
-          node-version: "24.9.0"
+          node-version: "24.22.3"
 
       - name: Run bundle static self-check
         run: node scripts/verify.mjs
@@ -51,8 +51,8 @@ jobs:
   #   steps:
   #     - uses: actions/checkout@v4
   #     - uses: actions/setup-node@v4
-  #       with: { node-version: "24.9.0" }
+  #       with: { node-version: "24.22.3" }
   #     - name: Install DSH CLI
-  #       run: npm i -g @deepseek-ai/dsh@0.2.2-rc.3
+  #       run: npm i -g @deepseek-ai/dsh@0.2.3-alpha.4
   #     - name: Smoke: lead -> delegate_to_engineer -> completion notice
   #       run: echo "TODO: 需要 LLM 凭据，公开 CI 不启用"

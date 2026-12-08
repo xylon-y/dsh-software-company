@@ -2,7 +2,7 @@
 
 > English version (this file). 中文文档：[README.md]
 
-A **pure-configuration bundle** that adapts the WorkBuddy `software-company` expert team (1 lead + 4 members) into installable **DeepSeek Harness (DSH) 0.2.2-rc.5** agent presets (the host gate stays `>=0.2.2-rc.3`, so rc.3 / rc.4 hosts remain compatible). After installation the host gains 5 Agent Presets: one delivery director (the lead) and four specialists; the lead orchestrates delivery through four named delegation tools following a fixed SOP.
+A **pure-configuration bundle** that adapts the WorkBuddy `software-company` expert team (1 lead + 4 members) into installable **DeepSeek Harness (DSH) 0.2.3-alpha.4** agent presets (the host gate is `>=0.2.3-alpha.4`; rc.3 / rc.4 / rc.5 / alpha.3 are outside the declared compatibility). After installation the host gains 5 Agent Presets: one delivery director (the lead) and four specialists; the lead orchestrates delivery through four named delegation tools following a fixed SOP.
 
 This package has **zero JS entry points**: no runtime code, no `dependencies` / `peerDependencies`, no build scripts. All capabilities come from the `@deepseek-ai/dsh-*` packages already shipped with the host profile. Every persona prompt is inlined into its preset via `@deepseek-ai/dsh-persona` `prefix`, and is also provided as a readable copy under `agents/*.md` (static verification asserts they are byte-for-byte identical).
 
@@ -15,11 +15,11 @@ This package has **zero JS entry points**: no runtime code, no `dependencies` / 
 | Item | Value |
 |------|-------|
 | Target host | DeepSeek Harness (DSH) |
-| Target host version | `0.2.2-rc.5` |
-| Official tag | `dsh-v0.2.2-rc.5` |
-| Node requirement | `>=24.9.0` (`engines.node`) |
-| Host gate | `engines.dsh: ">=0.2.2-rc.3"` |
-| Plugin version | `0.4.0` |
+| Target host version | `0.2.3-alpha.4` |
+| Official tag | `dsh-v0.2.3-alpha.4` |
+| Node requirement | `^24.22.3 \|\| >=26.13.1` (`engines.node`) |
+| Host gate | `engines.dsh: ">=0.2.3-alpha.4"` |
+| Plugin version | `0.5.0` |
 | Bundle type | Pure configuration (patch layer: `./cordis.patch.yml`) |
 | Supported profile | `web` (desktop / headless profiles already ship `@deepseek-ai/dsh-*`) |
 | License | MIT |
@@ -34,11 +34,24 @@ This bundle does **not** set `web.searchProvider` itself; `tool-web` parameters 
 
 ---
 
+## 0.5.0 / alpha.4 incremental notes
+
+This release moves from `0.4.0` / `dsh-v0.2.2-rc.5` to `0.5.0` / `dsh-v0.2.3-alpha.4`:
+
+1. **Version identifiers and gates**: the plugin becomes `0.5.0`, target host / tag become `0.2.3-alpha.4` / `dsh-v0.2.3-alpha.4`; `engines.node` becomes `^24.22.3 || >=26.13.1` and `engines.dsh` becomes `>=0.2.3-alpha.4` (the rc.3 / rc.4 / rc.5 / alpha.3 compatibility claim is withdrawn because `tool-document` is not declared-verified on those hosts; the alpha.4 official standard preset is byte-identical to alpha.3).
+2. **Package migration (alpha.2 breaking change)**: the PM and engineer presets' row id `tool-office` -> `tool-document`, package -> `@deepseek-ai/dsh-tool-document`; tool names `office_*` -> `document_*`; the activation skill is still `office`, and parameters / results / error codes are unchanged; `dsh-tool-office` topped out at alpha.2.
+3. **Wording corrections (pre-existing factual errors, not alpha.4 regressions)**: the `send_message` scope is corrected to "members must not message each other directly (a discipline constraint); at the host level any members in the same subagent tree may message each other, with isolation by prompt constraints and `maxDepth: 1`", and the claim that "member presets provide `interrupt_agent`" is fixed (members set `interrupt: false` and do not register that tool).
+4. **Fallback and semantic completion**: `list_agents` gains `{ running, limit, agents }` capacity semantics; `wait_agent` gains the `timeout_ms` range 10000-3600000, the default 30000 and `WAIT_INVALID_TIMEOUT`; the error taxonomy adds `INVALID_TOOL_ARGUMENTS` (retryable by default).
+5. **Static self-check**: the whitelist drops `tool-office` and adds `tool-document` plus `tool-cordis` (whitelisted only, not enabled); `k1` asserts against `tool-document`; ten new assertions `n1`-`n10` are added for **49 checks in total**.
+6. **Honest verification status**: `runtimeVerification` keeps the rc.3 real-host result and rc.5 static history, and adds alpha.4 "static self-check + package-level authoritative comparison only, NO alpha.4 real-host verification"; known limitation #1 mirrors this; no alpha.4 runtime claim appears anywhere. This bundle is dependency-free and unaffected by the alpha.2 "bundle row package selection rule"; `/office-docx` and similar commands no longer exist - use `/office`.
+
+---
+
 ## 0.4.0 / rc.5 incremental notes
 
 This release moves from `0.3.1` / `dsh-v0.2.2-rc.3` to `0.4.0` / `dsh-v0.2.2-rc.5`:
 
-1. **Version identifiers**: the plugin version becomes `0.4.0` and the target host / tag become `0.2.2-rc.5` / `dsh-v0.2.2-rc.5`; the `engines.dsh` floor stays `>=0.2.2-rc.3`, so rc.3 / rc.4 hosts remain compatible.
+1. **Version identifiers**: the plugin version becomes `0.4.0` and the target host / tag become `0.2.2-rc.5` / `dsh-v0.2.2-rc.5`; the `engines.dsh` floor is `>=0.2.2-rc.3` (at 0.4.0, rc.3 / rc.4 hosts were declared compatible - **that compatibility claim is withdrawn as of 0.5.0**).
 2. **Search routing notes**: added the section above, "Web search default in rc.5 (route-based selection)", explaining `llmProvider` / `requestContext()` and the Messages vs Search API split; this bundle does not set `web.searchProvider` itself and `tool-web` parameters are unchanged.
 3. **Prompt clarification, fallback and boundaries**: the PM's Open Questions now route questions through `send_message` to the lead, who owns `ask_user_question` for structured clarification; the lead's failure/timeout fallback gains `CONTENT_REFUSED` handling (since rc.4); the architect, engineer and QA collaboration sections each gain a sixth "capability boundary" item.
 4. **Self-check assertions**: `scripts/verify.mjs` gains m1 / m2 / m3 (compatibility version fields, dual-state verification note, search-routing terms in both READMEs), h1 / h2 now check both the rc.5 target and the rc.3 compatibility line, for 39 checks in total.
@@ -53,8 +66,8 @@ This release moves from `0.1.0` / `dsh-v0.2.2-rc.1` to `0.2.0` / `dsh-v0.2.2-rc.
 1. **Version gates realigned**: `engines.dsh` moves from `>=0.2.2-rc.1` to `>=0.2.2-rc.3`, the plugin version becomes `0.2.0`, and the target host tag is `dsh-v0.2.2-rc.3`.
 2. **Lead gains `ask_user_question`**: the lead preset mounts `@deepseek-ai/dsh-tool-ask-user` (no extra config) so ambiguous requests can be clarified with structured questions. The four member presets **deliberately do not** mount it - a member asking the user directly would break the rule that all information flows are relayed by the lead.
 3. **`tool-subagent-control` `interrupt` made explicit**: all five presets now declare `config.interrupt` explicitly - `true` for the lead (it may need to stop a drifting member) and `false` for members (with `maxDepth: 1` they have no children, so the capability is unusable; this also matches the official standard preset).
-4. **Static self-check whitelist aligned with rc.3**: `AUTHORITATIVE_PACKAGES` in `scripts/verify.mjs` now mirrors the full package set of the rc.3 official standard preset (including `tool-ask-user`, `tool-office`, `plan-mode`, `command-goal`, `tool-goal`, `workflow-ptc`, `tool-workflow`), plus new dedicated checks for the `tool-ask-user` distribution and the `interrupt` distribution.
-5. **Tool matrix stays deliberately narrow**: the whitelist is only an allow-list. At `0.2.0` the bundle introduced **no** host-optional goal / plan / schedule / office capability. `0.3.0` mounts `command-goal` / `tool-goal` (lead only) and `tool-office` (product manager + engineer only) per the approved matrix; every orchestration capability stays off (see "Capability enablement matrix (0.3.0)" below).
+4. **Static self-check whitelist aligned with rc.3**: `AUTHORITATIVE_PACKAGES` in `scripts/verify.mjs` now mirrors the full package set of the rc.3 official standard preset (including `tool-ask-user`, `tool-office` (renamed to `tool-document` since alpha.2), `plan-mode`, `command-goal`, `tool-goal`, `workflow-ptc`, `tool-workflow`), plus new dedicated checks for the `tool-ask-user` distribution and the `interrupt` distribution.
+5. **Tool matrix stays deliberately narrow**: the whitelist is only an allow-list. At `0.2.0` the bundle introduced **no** host-optional goal / plan / schedule / office capability. `0.3.0` mounts `command-goal` / `tool-goal` (lead only) and `tool-office` (renamed to `tool-document` since alpha.2, product manager + engineer only) per the approved matrix; every orchestration capability stays off (see "Capability enablement matrix (0.3.0)" below).
 
 ---
 
@@ -73,8 +86,8 @@ This release moves from `0.1.0` / `dsh-v0.2.2-rc.1` to `0.2.0` / `dsh-v0.2.2-rc.
 | Preset | Added plugin rows | Config | Purpose |
 |--------|-------------------|--------|---------|
 | `software-company-lead` (`sc-preset-lead`) | `@deepseek-ai/dsh-command-goal` (`command-goal`) + `@deepseek-ai/dsh-tool-goal` (`tool-goal`) | both without config (every field has a default) | the lead tracks cross-stage delivery goals |
-| `software-company-product-manager` | `@deepseek-ai/dsh-tool-office` (`tool-office`) | without config (`activationSkills` defaults) | Office document deliverables |
-| `software-company-engineer` | `@deepseek-ai/dsh-tool-office` (`tool-office`) | same as above | same as above |
+| `software-company-product-manager` | `@deepseek-ai/dsh-tool-document` (`tool-document`) | without config (`activationSkills` defaults to `['office']`) | document deliverables (Word / Excel / PPT) |
+| `software-company-engineer` | `@deepseek-ai/dsh-tool-document` (`tool-document`) | same as above | same as above |
 | `software-company-architect` | no new package | - | zero extension |
 | `software-company-qa-engineer` | no new package | - | acceptance reports stay in-conversation; office is not enabled by default |
 
@@ -102,7 +115,7 @@ Open **Plugins -> Add plugin** and paste the repository URL:
 https://github.com/xylon-y/dsh-software-company
 ```
 
-> **Version guidance**: rc.5 hosts are the recommended target; rc.3 / rc.4 hosts remain compatible (`engines.dsh` floor stays `>=0.2.2-rc.3`). Back up your `~/.dsh` configuration directory before upgrading.
+> **Version guidance**: 0.2.3-alpha.4 hosts are the recommended target (the official standard preset is byte-identical to alpha.3); rc.3 / rc.4 / rc.5 / alpha.3 are outside the declared compatibility. Back up your `~/.dsh` configuration directory before upgrading.
 
 ### After installing
 
@@ -114,7 +127,7 @@ https://github.com/xylon-y/dsh-software-company
 
 When creating a new session, pick **"软件开发团队 · 交付总监（齐活林 Qi）"** (`software-company-lead`) in the **Agent Preset** selector, or set it as the default preset in settings. Then describe the request: the lead (齐活林 / Qi) first classifies the workflow (Fast mode / BugFix / Standard SOP / Partial workflow) and delegates accordingly.
 
-> Only the lead preset owns the four delegation tools. The four member presets carry only `@deepseek-ai/dsh-tool-subagent-control` (`send_message` / `interrupt_agent` / `list_agents`); they cannot spawn further subagents and cannot message each other. Subagent completion notices are delivered to the lead automatically - no polling, no sleep.
+> Only the lead preset owns the four delegation tools. The four member presets carry only `@deepseek-ai/dsh-tool-subagent-control` (`interrupt: false`, so only `send_message` / `list_agents` are registered, not `interrupt_agent`); they cannot spawn further subagents, and members must not message each other directly - this is a prompt discipline constraint, not a host enforcement (at the host level `send_message` allows any members in the same subagent tree to message each other). Subagent completion notices are delivered to the lead automatically - no polling, no sleep.
 
 ---
 
@@ -183,14 +196,14 @@ Confirm: all five `software-company-*` presets appear in the composed config tre
 
 ## Known limitations (stated honestly)
 
-1. **Verification status (stated honestly)**: verified on DSH NEXT desktop with kernel `0.2.2-rc.3` (all 5 presets loaded, all four `delegate_to_*` tools available, all members self-reported correctly). **`0.2.2-rc.5` has STATIC SELF-CHECK ONLY and has NOT been verified on a real host**; no rc.5 runtime claim is made. Running `dsh --dump-config` on your own host is still recommended. `runtimeVerification` in `compatibility.json` records this state.
+1. **Verification status (stated honestly)**: verified on DSH NEXT desktop with kernel `0.2.2-rc.3` (all 5 presets loaded, all four `delegate_to_*` tools available, all members self-reported correctly). **`0.2.2-rc.5` and `0.2.3-alpha.4` have STATIC SELF-CHECK ONLY (alpha.4 also gets package-level authoritative comparison) and have NOT been verified on a real host**; no rc.5 / alpha.4 runtime claim is made. Running `dsh --dump-config` on your own host is still recommended. `runtimeVerification` in `compatibility.json` records this state.
 2. **Pure-configuration bundle**: no custom runtime tools, UI, or JS entry points; all capabilities depend on the `@deepseek-ai/dsh-*` packages shipped by the host profile.
 3. **Token overhead**: the full SOP is injected as a persona `prefix` into the system prompt, so it is carried on every turn and increases per-turn token usage.
-4. **Message topology**: DSH `send_message` only supports direct parent/child communication, so members cannot message each other directly. This happens to satisfy the original SOP rule ("all cross-member information flows are relayed by the lead"), but it also prevents lateral member-to-member negotiation.
+4. **Message topology**: at the host level `send_message` allows any two agents in the same subagent tree to message each other (the `list_agents` tool description states "You can message any other agent in the subagent tree"); **that members must not message each other directly is this bundle's prompt discipline constraint, not a host enforcement** - isolation relies on prompt constraints and `maxDepth: 1`. So "all cross-member information flows are relayed by the lead" depends on members honoring the discipline; lateral negotiation goes through the "peer-consult via lead" path, relayed by the lead.
 5. **Do not overwrite the official `standard` preset**: this bundle only inserts new `sc-`-prefixed rows and never touches host top-level rows such as `agent-preset-registry`, `system-prompt`, `skill-filesystem`, `tool-skill`, `agent-loop`. Do not hand-edit it into a `replace`.
-6. **Enabled tool parameters match the official standard (the tool surface is an intentionally narrow subset)**: this bundle enables the core coding tools; `plan` / `schedule` / `workflow` are deliberately not enabled, `goal` is lead-only and `office` is product-manager + engineer only (see "Capability enablement matrix (0.3.0)" above). For the tools it does enable, parameters match the official standard: shell tools are conditionally disabled per host platform - `@deepseek-ai/dsh-tool-bash` on win32 and `@deepseek-ai/dsh-tool-pwsh` on non-win32 (`disabled` is evaluated in the patch layer via a `!!js` expression); `tool-fs` disables `applyPatch`, `tool-fs-search` disables `sampleOverCapGlobResults`, `tool-todo` enables `allowParallelInProgress`, `tool-web` enables `fetch` with `searchTimeoutMs: 60000`, and `compaction-tool-result-pruner` sets `thresholdChars: 8192` / `headChars: 4096` / `tailChars: 1024`. This bundle does **not** set `web.searchProvider` itself: since rc.5 the provider is selected by the host according to the model request route (see "Web search default in rc.5 (route-based selection)" above), which is host behavior rather than a bundle parameter.
+6. **Enabled tool parameters match the official standard (the tool surface is an intentionally narrow subset)**: this bundle enables the core coding tools; `plan` / `schedule` / `workflow` are deliberately not enabled, `goal` is lead-only and `document` (the `document_*` tools, activation skill `office`) is product-manager + engineer only (see "Capability enablement matrix (0.3.0)" above). For the tools it does enable, parameters match the official standard: shell tools are conditionally disabled per host platform - `@deepseek-ai/dsh-tool-bash` on win32 and `@deepseek-ai/dsh-tool-pwsh` on non-win32 (`disabled` is evaluated in the patch layer via a `!!js` expression); `tool-fs` disables `applyPatch` (since alpha.4 this key is no longer redundant - removing it would enable `apply_patch`, so it is deliberately kept), `tool-fs-search` disables `sampleOverCapGlobResults`, `tool-todo` enables `allowParallelInProgress`, `tool-web` enables `fetch` with `searchTimeoutMs: 60000`, and `compaction-tool-result-pruner` sets `thresholdChars: 8192` / `headChars: 4096` / `tailChars: 1024`. This bundle does **not** set `web.searchProvider` itself: since rc.5 the provider is selected by the host according to the model request route (see "Web search default in rc.5 (route-based selection)" above), which is host behavior rather than a bundle parameter.
 7. **Prompt variable interpolation**: DSH interpolates variables inside the persona `prefix`; unregistered variables break prompt assembly. All `prefix` blocks and `agents/*.md` bodies here are guaranteed free of the template-variable opener (two consecutive left curly braces) - do not introduce one when customizing.
-8. **Node gate**: `engines.node: ">=24.9.0"` is required by DSH 0.2.2-rc.3. `scripts/verify.mjs` itself uses only Node built-ins, but please run it in an environment that satisfies the gate.
+8. **Node gate**: `engines.node: "^24.22.3 || >=26.13.1"` is required by DSH 0.2.3-alpha.4 (since alpha.1). `scripts/verify.mjs` itself uses only Node built-ins, but please run it in an environment that satisfies the gate.
 
 ---
 

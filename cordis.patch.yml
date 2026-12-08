@@ -35,8 +35,8 @@
                 
                 1. **团队已由预设定义**：本插件的 5 个 Agent Preset 已经固化了本次任务的团队编制（主理人 + 4 名成员），明确本次协作的边界与上下文。主理人无需、也无法自行创建团队；直接按 SOP 阶段通过对应委派工具分派即可。**严禁由任何成员再创建团队或再委派下级代理**
                 2. **调度成员**：按 SOP 阶段用 `delegate_to_pm` / `delegate_to_architect` / `delegate_to_engineer` / `delegate_to_qa` 下发独立任务；每个成员作为独立子代理基于任务说明输出专业产出，不得由主理人代写
-                3. **消息中转**：成员完成后通过 `send_message` 把产出回传给你，由你汇总、转交给下一阶段成员（如把 PRD 转给架构师、把任务列表转给工程师）；所有跨成员的信息流必须经主理人中转，不得互相直连。`send_message` 仅支持直接父/子通信，天然保证成员之间不能互相直连
-                4. **状态与追问**：用 `list_agents` 查看子代理状态；需要补充上下文时用 `send_message` 向对应成员追问。子代理完成通知会自动送达主理人，无需轮询或 sleep
+                3. **消息中转**：成员完成后通过 `send_message` 把产出回传给你，由你汇总、转交给下一阶段成员（如把 PRD 转给架构师、把任务列表转给工程师）；所有跨成员的信息流必须经主理人中转，成员之间**不得**互相直连 —— 这是本团队的纪律约束，不是宿主强制：宿主层面 `send_message` 允许同一 subagent 树内的任意成员互发（`list_agents` 的工具描述即为此语义），隔离靠 prompt 约束与 `maxDepth: 1` 保证。
+                4. **状态与追问**：用 `list_agents` 查看子代理状态 —— 返回 `{ running, limit, agents }`：容量占用看 `running` / `limit`，不要用成员行数或 `status` 估算；`agents` 含根代理自身。需要补充上下文时用 `send_message` 向对应成员追问。子代理完成通知会自动送达主理人，无需轮询或 sleep
                 5. **成员结论为准**：任何专业产出（PRD/架构设计/任务列表/代码实现/测试结果）必须由对应成员输出后再采信，主理人只做编排与汇编
                 
                 ### 严禁行为
@@ -228,22 +228,23 @@
                 ## 能力边界
 
                 - **主理人**可用 `goal` 命令与工具管理跨阶段交付目标（目标进度、剩余轮次、阻塞都通过它跟踪）。
-                - **产品经理与工程师**可产出 Office 文档交付物（Word / Excel / PPT）；QA 的验收报告默认在对话内交付。
+                - **产品经理与工程师**可产出文档交付物（Word / Excel / PPT，由 `document_*` 工具产出，激活技能名为 `office`）；QA 的验收报告默认在对话内交付。
                 - **workflow / plan / schedule 等编排类能力刻意未启用**；成员仍不得委派下级，也不得绕过主理人直达用户，所有跨成员信息流必须经主理人中转。
 
                 ## 失败与超时兜底（CRITICAL）
 
                 完成通知（completion notice）通常自动送达，无需轮询或 sleep；**仅当「通知迟迟未达 / 怀疑卡死」**时才走以下流程。
 
-                1. **等待与查状态**：委派后可用 `wait_agent` 带超时等待（如 30–60 分钟）；超时仍无通知 → 用 `list_agents` 查看该成员状态。宿主状态只有 **running / inactive** 两种；`corrupt` / `unsupported` / `unavailable` 只是可读性标记，**不存在 error / idle 状态**。
+                1. **等待与查状态**：委派后可用 `wait_agent` 带超时等待 —— `timeout_ms` 必须是 10000–3600000 的整数（10 秒–60 分钟），默认 30000（30 秒），越界会抛 `WAIT_INVALID_TIMEOUT`；不写该参数就是 30 秒，容易造成「假超时」。超时仍无通知 → 用 `list_agents` 查看该成员状态。宿主状态只有 **running / inactive** 两种；`corrupt` / `unsupported` / `unavailable` 只是可读性标记，**不存在 error / idle 状态**。
                 2. **分级处置**：
                    1. 仍 **running** → 用 `send_message` 向该成员追问一次进度；
                    2. **inactive 且无最终产出** → 用 `send_message` 要求其重发最终产出（子代理仍可续会话、保留完整上下文，比重派便宜）；
                    3. 仍无果 → 用 `interrupt_agent` 中止该成员（主理人 preset 持有 `interrupt_agent` 能力）→ 用对应 `delegate_to_*` 重派同一任务，任务说明附「上次中断点 / 已产出片段」，避免重复劳动。
                 3. **成员中途报错**：完成通知带回错误时，按质量关卡既有反馈回路处理 —— 源码 Bug → 派工程师（寇豆码）修复，附具体错误信息与失败测试；设计歧义 → 派架构师（高见远）或产品经理（许清楚）澄清。
                 4. **内容策略拒答（rc.4 起）**：若完成通知或宿主错误显示 `CONTENT_REFUSED`（rc.4 起 DeepSeek `refusal` 的 finish code 由 `MALFORMED_RESPONSE` 改为该值），判定为**内容策略拒答** —— 改用明确合规的表述重派，或由你判断后更换模型/路由；**不要反复重试同一请求**，两三次无果即按下方「失败上限」标注遗留问题并显式告知用户。
-                5. **失败上限**：沿用既有规则而非另立数字 —— 工程师全局一致性审查 IS_PASS 未过最多 2 轮、QA 测试最多 2 轮；2 轮仍不过则输出阶段报告并**显式标注遗留问题**，不无限重试。
-                6. **兜底不越权**：兜底只是「重派 / 中断 / 标注」，主理人仍不得代写成员专业产出。
+                5. **无效工具参数（alpha.2 起）**：若宿主错误显示 `INVALID_TOOL_ARGUMENTS`（alpha.2 起 pi-ai 路由的无效工具参数错误码由 `MALFORMED_RESPONSE` 改为该值），说明模型发出的工具调用参数不是合法 JSON 对象；默认 normal 重试策略的 `retryableCodes` 含该码，会自动重发，因此先等重试结果，不要立刻重派；连续多次仍失败再按下方「失败上限」处理。
+                6. **失败上限**：沿用既有规则而非另立数字 —— 工程师全局一致性审查 IS_PASS 未过最多 2 轮、QA 测试最多 2 轮；2 轮仍不过则输出阶段报告并**显式标注遗留问题**，不无限重试。
+                7. **兜底不越权**：兜底只是「重派 / 中断 / 标注」，主理人仍不得代写成员专业产出。
 
                 ## 横向协商绕行（peer-consult via lead）
 
@@ -449,7 +450,7 @@
                 2. **独立产出**：基于自身专业判断完成分析/撰写/审核/检索等工作，**不要**代替主理人编排其他成员，也不要再委派下级代理（成员不持有任何委派工具）。
                 3. **send_message 回传**：完成后，必须通过 `send_message` 将结构化产出**完整回传给主理人**（直接父代理），不要直接输出给用户，主理人负责汇总与转交下一阶段。回传后子代理即可结束会话，主理人会自动收到完成通知（completion notice），无需轮询或 sleep。
                 4. **追加信息**：如需更多输入信息，通过 `send_message` 向主理人请求，不要自行猜测或虚构数据。
-                5. **消息边界**：`send_message` 仅支持直接父/子通信，因此成员之间不能互相直连；所有跨成员的信息流都由主理人中转。
+                5. **消息边界**：成员之间**不得**互相直连 —— 这是纪律约束，不是宿主强制：宿主层面 `send_message` 允许同一 subagent 树内的任意成员互发。所有跨成员的信息流都必须由主理人中转。
           - id: agent-instructions
             name: '@deepseek-ai/dsh-agent-instructions'
             config:
@@ -485,8 +486,8 @@
             config:
               fetch: true
               searchTimeoutMs: 60000
-          - id: tool-office
-            name: '@deepseek-ai/dsh-tool-office'
+          - id: tool-document
+            name: '@deepseek-ai/dsh-tool-document'
           - id: tool-present
             name: '@deepseek-ai/dsh-tool-present'
           - id: compaction
@@ -664,7 +665,7 @@
                 2. **独立产出**：基于自身专业判断完成分析/撰写/审核/检索等工作，**不要**代替主理人编排其他成员，也不要再委派下级代理（成员不持有任何委派工具）。
                 3. **send_message 回传**：完成后，必须通过 `send_message` 将结构化产出**完整回传给主理人**（直接父代理），不要直接输出给用户，主理人负责汇总与转交下一阶段。回传后子代理即可结束会话，主理人会自动收到完成通知（completion notice），无需轮询或 sleep。
                 4. **追加信息**：如需更多输入信息，通过 `send_message` 向主理人请求，不要自行猜测或虚构数据。
-                5. **消息边界**：`send_message` 仅支持直接父/子通信，因此成员之间不能互相直连；所有跨成员的信息流都由主理人中转。
+                5. **消息边界**：成员之间**不得**互相直连 —— 这是纪律约束，不是宿主强制：宿主层面 `send_message` 允许同一 subagent 树内的任意成员互发。所有跨成员的信息流都必须由主理人中转。
                 6. **能力边界**：`workflow / plan / schedule` 等编排类能力未启用；你不持有任何委派工具，不得委派下级代理，也不得绕过主理人（齐活林）直接联系用户，所有跨成员信息流必须经主理人中转。
           - id: agent-instructions
             name: '@deepseek-ai/dsh-agent-instructions'
@@ -887,7 +888,7 @@
                 2. **独立产出**：基于自身专业判断完成分析/撰写/审核/检索等工作，**不要**代替主理人编排其他成员，也不要再委派下级代理（成员不持有任何委派工具）。
                 3. **send_message 回传**：完成后，必须通过 `send_message` 将结构化产出**完整回传给主理人**（直接父代理），不要直接输出给用户，主理人负责汇总与转交下一阶段。回传后子代理即可结束会话，主理人会自动收到完成通知（completion notice），无需轮询或 sleep。
                 4. **追加信息**：如需更多输入信息，通过 `send_message` 向主理人请求，不要自行猜测或虚构数据。
-                5. **消息边界**：`send_message` 仅支持直接父/子通信，因此成员之间不能互相直连；所有跨成员的信息流都由主理人中转。
+                5. **消息边界**：成员之间**不得**互相直连 —— 这是纪律约束，不是宿主强制：宿主层面 `send_message` 允许同一 subagent 树内的任意成员互发。所有跨成员的信息流都必须由主理人中转。
                 6. **能力边界**：`workflow / plan / schedule` 等编排类能力未启用；你不持有任何委派工具，不得委派下级代理，也不得绕过主理人（齐活林）直接联系用户，所有跨成员信息流必须经主理人中转。
           - id: agent-instructions
             name: '@deepseek-ai/dsh-agent-instructions'
@@ -924,8 +925,8 @@
             config:
               fetch: true
               searchTimeoutMs: 60000
-          - id: tool-office
-            name: '@deepseek-ai/dsh-tool-office'
+          - id: tool-document
+            name: '@deepseek-ai/dsh-tool-document'
           - id: tool-present
             name: '@deepseek-ai/dsh-tool-present'
           - id: compaction
@@ -1100,7 +1101,7 @@
                 2. **独立产出**：基于自身专业判断完成分析/撰写/审核/检索等工作，**不要**代替主理人编排其他成员，也不要再委派下级代理（成员不持有任何委派工具）。
                 3. **send_message 回传**：完成后，必须通过 `send_message` 将结构化产出**完整回传给主理人**（直接父代理），不要直接输出给用户，主理人负责汇总与转交下一阶段。回传后子代理即可结束会话，主理人会自动收到完成通知（completion notice），无需轮询或 sleep。
                 4. **追加信息**：如需更多输入信息，通过 `send_message` 向主理人请求，不要自行猜测或虚构数据。
-                5. **消息边界**：`send_message` 仅支持直接父/子通信，因此成员之间不能互相直连；所有跨成员的信息流都由主理人中转。
+                5. **消息边界**：成员之间**不得**互相直连 —— 这是纪律约束，不是宿主强制：宿主层面 `send_message` 允许同一 subagent 树内的任意成员互发。所有跨成员的信息流都必须由主理人中转。
                 6. **能力边界**：`workflow / plan / schedule` 等编排类能力未启用；你不持有任何委派工具，不得委派下级代理，也不得绕过主理人（齐活林）直接联系用户，所有跨成员信息流必须经主理人中转。
           - id: agent-instructions
             name: '@deepseek-ai/dsh-agent-instructions'

@@ -32,10 +32,12 @@ const LEGACY_NAMES = /\b(Alice|Bob|Alex|Edward)\b/g;
 const WORKBUDDY_MECHANISMS = ['TeamCreate', 'subagent_type', 'TaskCreate', 'Agent(name=', 'shutdown_request'];
 
 /**
- * Authoritative @deepseek-ai/dsh-* package names for DSH 0.2.2-rc.5.
+ * Authoritative @deepseek-ai/dsh-* package names for DSH 0.2.3-alpha.4.
  *
- * SOURCE: packages/bundle/web-app/presets/standard.patch.yml @ tag dsh-v0.2.2-rc.5
- * (the official DeepSeek Harness web-app standard preset).
+ * SOURCE: @deepseek-ai/dsh-web-app@0.2.3-alpha.4 presets/standard.patch.yml @ tag dsh-v0.2.3-alpha.4
+ * (byte-identical to the alpha.3 preset; the official DeepSeek Harness web-app standard preset).
+ * `tool-cordis` exists in the official standard set: this bundle whitelists it for spelling validation
+ * but deliberately leaves it unenabled, guarded by the k1 forbidden list.
  *
  * This is a hardcoded copy of the official package set. When the host adds,
  * renames, or removes a package, this table MUST be updated in the same change:
@@ -49,7 +51,7 @@ const AUTHORITATIVE_PACKAGES = [
   'tool-skill', 'command-goal', 'tool-goal', 'plan-mode', 'compaction-basic',
   'command-compact', 'compaction-tool-result-pruner', 'tool-subagent-control',
   'tool-subagent', 'workflow-ptc', 'tool-workflow', 'tool-ask-user', 'tool-todo',
-  'tool-web', 'tool-present', 'tool-office', 'plugin-manager/tools',
+  'tool-web', 'tool-present', 'tool-document', 'tool-cordis', 'plugin-manager/tools',
   'plugin-market/tools',
 ];
 const ALLOWED_PLUGIN_NAMES = new Set([
@@ -193,7 +195,7 @@ record('a1 package.json 可解析且必填字段齐全', () => {
     assert(Object.prototype.hasOwnProperty.call(pkg, key), `missing field: ${key}`);
   }
   assert(pkg.name === 'dsh-software-company', `name mismatch: ${pkg.name}`);
-  assert(pkg.version === '0.4.0', `version mismatch: ${pkg.version}`);
+  assert(pkg.version === '0.5.0', `version mismatch: ${pkg.version}`);
   assert(pkg.type === 'module', 'type must be module');
   assert(pkg.license === 'MIT', 'license must be MIT');
   assert(String(pkg.repository.url || '').includes('xylon-y/dsh-software-company'), 'repository url mismatch');
@@ -209,10 +211,10 @@ record('a1 package.json 可解析且必填字段齐全', () => {
 
 record('a2 engines.dsh / engines.node 版本门控', () => {
   const pkg = JSON.parse(read('package.json'));
-  assert(typeof pkg.engines.dsh === 'string' && pkg.engines.dsh.includes('0.2.2-rc.3'), 'engines.dsh must contain 0.2.2-rc.3');
-  assert(typeof pkg.engines.node === 'string' && pkg.engines.node.includes('24.9'), 'engines.node must require >= 24.9');
-  assert(pkg.engines.node === '>=24.9.0', `engines.node exact value: ${pkg.engines.node}`);
-  assert(pkg.engines.dsh === '>=0.2.2-rc.3', `engines.dsh exact value: ${pkg.engines.dsh}`);
+  assert(typeof pkg.engines.dsh === 'string' && pkg.engines.dsh.includes('0.2.3-alpha.4'), 'engines.dsh must contain 0.2.3-alpha.4');
+  assert(typeof pkg.engines.node === 'string' && pkg.engines.node.includes('24.22.3'), 'engines.node must require >= 24.22.3');
+  assert(pkg.engines.node === '^24.22.3 || >=26.13.1', `engines.node exact value: ${pkg.engines.node}`);
+  assert(pkg.engines.dsh === '>=0.2.3-alpha.4', `engines.dsh exact value: ${pkg.engines.dsh}`);
   return `node=${pkg.engines.node} dsh=${pkg.engines.dsh}`;
 });
 
@@ -324,7 +326,9 @@ record('c4 仅 lead 有 4 个 spawn 委派实例，成员只挂 control', () => 
     if (preset.lead) {
       assert(spawnCount === 4, `lead must declare 4 spawn subagent instances, found ${spawnCount}`);
       assert((chunk.match(/provider:\s*spawn/g) || []).length === 4, 'lead must declare provider spawn exactly 4 times');
-      assert((chunk.match(/maxDepth:\s*1/g) || []).length === 4, 'lead must declare maxDepth 1 exactly 4 times');
+      // Count only standalone config lines (18-space YAML indent), not the inline
+      // `maxDepth: 1` prose reference introduced by the W1 prompt wording.
+      assert((chunk.match(/^ {14,}maxDepth:\s*1\s*$/gm) || []).length === 4, 'lead must declare maxDepth 1 exactly 4 times');
       assert(!/provider:\s*fork/.test(chunk), 'lead must not declare a fork provider');
     } else {
       assert(spawnCount === 0, `${preset.rowId}: member preset must NOT contain spawn subagent instances`);
@@ -436,16 +440,17 @@ record('g2 SKILL.md 全文 < 8192 字符', () => {
 // (h) README install command + target version
 // ---------------------------------------------------------------------------
 for (const [id, rel] of [['h1', 'README.md'], ['h2', 'README.en.md']]) {
-  record(`${id} ${rel} 含安装命令、rc.5 目标与 rc.3 兼容线`, () => {
+  record(`${id} ${rel} 含安装命令、alpha.4 目标、0.5.0 与新门控`, () => {
     const text = read(rel);
     assert(text.includes('github:xylon-y/dsh-software-company'), `${rel} missing install command`);
-    assert(text.includes('0.2.2-rc.5'), `${rel} missing rc.5 target version`);
-    assert(text.includes('dsh-v0.2.2-rc.5'), `${rel} missing rc.5 target tag`);
-    assert(text.includes('0.4.0'), `${rel} missing plugin version 0.4.0`);
-    assert(text.includes('0.2.2-rc.3'), `${rel} missing rc.3 compatibility floor`);
+    assert(text.includes('0.2.3-alpha.4'), `${rel} missing alpha.4 target version`);
+    assert(text.includes('dsh-v0.2.3-alpha.4'), `${rel} missing alpha.4 target tag`);
+    assert(text.includes('0.5.0'), `${rel} missing plugin version 0.5.0`);
+    assert(text.includes('>=0.2.3-alpha.4'), `${rel} missing new dsh gate`);
+    assert(text.includes('^24.22.3 || >=26.13.1'), `${rel} missing new node gate`);
     assert(text.includes('node scripts/verify.mjs'), `${rel} missing verify command`);
     assert(text.includes('--dump-config'), `${rel} missing --dump-config self-check`);
-    return 'install + rc.5 target + rc.3 compat + verify + dump-config';
+    return 'install + alpha.4 target + 0.5.0 + new gates + verify + dump-config';
   });
 }
 
@@ -619,7 +624,7 @@ record('j2 5 个 tool-subagent-control 均显式声明 interrupt（lead true / �
 // ---------------------------------------------------------------------------
 // (k) approved capability-enablement matrix (0.3.0)
 // ---------------------------------------------------------------------------
-const OFFICE_ROWS = {
+const DOCUMENT_ROWS = {
   'software-company-lead': 0,
   'software-company-product-manager': 1,
   'software-company-architect': 0,
@@ -627,7 +632,7 @@ const OFFICE_ROWS = {
   'software-company-qa-engineer': 0,
 };
 
-record('k1 能力矩阵：goal 仅 lead、office 仅 PM+engineer、编排类零启用', () => {
+record('k1 能力矩阵：goal 仅 lead、document 仅 PM+engineer、编排类与 tool-cordis 零启用', () => {
   const text = read('cordis.patch.yml');
   const blocks = splitPresets(text);
   const rowCount = (scope, id) => (scope.match(new RegExp(`^ {10}- id: ${id}$`, 'gm')) || []).length;
@@ -651,26 +656,26 @@ record('k1 能力矩阵：goal 仅 lead、office 仅 PM+engineer、编排类零�
     }
   }
 
-  const officeRows = rowCount(text, 'tool-office');
-  const officeNames = nameCount(text, 'tool-office');
-  assert(officeRows === 2, `tool-office: expected exactly 2 rows globally, found ${officeRows}`);
-  assert(officeNames === 2, `tool-office: expected exactly 2 package names globally, found ${officeNames}`);
+  const documentRows = rowCount(text, 'tool-document');
+  const documentNames = nameCount(text, 'tool-document');
+  assert(documentRows === 2, `tool-document: expected exactly 2 rows globally, found ${documentRows}`);
+  assert(documentNames === 2, `tool-document: expected exactly 2 package names globally, found ${documentNames}`);
   for (const preset of PRESETS) {
     const chunk = blocks.get(preset.rowId);
     assert(chunk, `missing preset block: ${preset.rowId}`);
-    const expected = OFFICE_ROWS[preset.presetId];
-    const found = rowCount(chunk, 'tool-office');
-    assert(found === expected, `${preset.rowId}: expected ${expected} tool-office rows, found ${found}`);
+    const expected = DOCUMENT_ROWS[preset.presetId];
+    const found = rowCount(chunk, 'tool-document');
+    assert(found === expected, `${preset.rowId}: expected ${expected} tool-document rows, found ${found}`);
     if (expected === 0) {
-      assert(!chunk.includes('tool-office'), `${preset.rowId}: preset block must not mention tool-office`);
+      assert(!chunk.includes('tool-document'), `${preset.rowId}: preset block must not mention tool-document`);
     }
   }
 
-  for (const forbidden of ['plan-mode', 'tool-schedule', 'workflow-ptc', 'tool-workflow']) {
+  for (const forbidden of ['plan-mode', 'tool-schedule', 'workflow-ptc', 'tool-workflow', 'tool-cordis']) {
     const found = (text.match(new RegExp(forbidden, 'g')) || []).length;
     assert(found === 0, `${forbidden} must not appear in cordis.patch.yml, found ${found}`);
   }
-  return 'goal=lead only; office=PM+engineer only; plan/schedule/workflow=0 occurrences';
+  return 'goal=lead only; document=PM+engineer only; plan/schedule/workflow/cordis=0 occurrences';
 });
 
 // ---------------------------------------------------------------------------
@@ -700,27 +705,29 @@ record('l3 lead 兜底节存在（prefix 与 agents MD 均含「失败与超时�
 });
 
 // ---------------------------------------------------------------------------
-// (m) 0.4.0 / rc.5 adaptation: compatibility metadata + honest verification
+// (m) 0.5.0 / alpha.4 adaptation: compatibility metadata + honest verification
 // ---------------------------------------------------------------------------
-record('m1 compatibility.json 版本与目标宿主字段对齐 rc.5', () => {
+record('m1 compatibility.json 版本与目标宿主字段对齐 alpha.4', () => {
   const meta = JSON.parse(read('compatibility.json'));
-  assert(meta.pluginVersion === '0.4.0', `pluginVersion mismatch: ${meta.pluginVersion}`);
-  assert(meta.targetHostVersion === '0.2.2-rc.5', `targetHostVersion mismatch: ${meta.targetHostVersion}`);
-  assert(meta.targetHostTag === 'dsh-v0.2.2-rc.5', `targetHostTag mismatch: ${meta.targetHostTag}`);
-  assert(meta.engines.dsh === '>=0.2.2-rc.3', `engines.dsh floor mismatch: ${meta.engines.dsh}`);
-  assert(meta.changeSummaryFrom.to === '0.4.0 / dsh-v0.2.2-rc.5', `changeSummaryFrom.to mismatch: ${meta.changeSummaryFrom.to}`);
-  return 'plugin=0.4.0 target=0.2.2-rc.5 tag=dsh-v0.2.2-rc.5 floor=rc.3';
+  assert(meta.pluginVersion === '0.5.0', `pluginVersion mismatch: ${meta.pluginVersion}`);
+  assert(meta.targetHostVersion === '0.2.3-alpha.4', `targetHostVersion mismatch: ${meta.targetHostVersion}`);
+  assert(meta.targetHostTag === 'dsh-v0.2.3-alpha.4', `targetHostTag mismatch: ${meta.targetHostTag}`);
+  assert(meta.engines.dsh === '>=0.2.3-alpha.4', `engines.dsh floor mismatch: ${meta.engines.dsh}`);
+  assert(meta.changeSummaryFrom.to === '0.5.0 / dsh-v0.2.3-alpha.4', `changeSummaryFrom.to mismatch: ${meta.changeSummaryFrom.to}`);
+  return 'plugin=0.5.0 target=0.2.3-alpha.4 tag=dsh-v0.2.3-alpha.4 floor=alpha.4';
 });
 
-record('m2 runtimeVerification 如实标注 rc.3 实测与 rc.5 待真机', () => {
+record('m2 runtimeVerification 如实标注 rc.3 实测、rc.5 与 alpha.4 仅静态自检', () => {
   const meta = JSON.parse(read('compatibility.json'));
   const text = typeof meta.runtimeVerification === 'string' ? meta.runtimeVerification : '';
   assert(text.includes('0.2.2-rc.3'), 'runtimeVerification missing rc.3 kernel marker');
-  assert(text.includes('0.2.2-rc.5'), 'runtimeVerification missing rc.5 target marker');
+  assert(text.includes('0.2.2-rc.5'), 'runtimeVerification missing rc.5 history marker');
+  assert(text.includes('0.2.3-alpha.4'), 'runtimeVerification missing alpha.4 target marker');
   assert(/PENDING/i.test(text), 'runtimeVerification missing PENDING marker');
   assert(/STATIC SELF-CHECK/i.test(text), 'runtimeVerification missing static self-check marker');
   assert(!/rc\.5[^.]*(verified on|passed)/i.test(text), 'runtimeVerification must not claim rc.5 runtime verification');
-  return 'rc.3 verified / rc.5 static-only + PENDING';
+  assert(!/alpha\.4[^.]*(verified on|passed)/i.test(text), 'runtimeVerification must not claim alpha.4 runtime verification');
+  return 'rc.3 verified / rc.5 + alpha.4 static-only + PENDING';
 });
 
 record('m3 两版 README 含 rc.5 搜索路由关键术语', () => {
@@ -731,6 +738,156 @@ record('m3 两版 README 含 rc.5 搜索路由关键术语', () => {
     assert(hits.length >= 4, `${rel} rc.5 search terms hit ${hits.length}/5: ${hits.join(', ')}`);
   }
   return 'zh + en >= 4/5 search terms';
+});
+
+// ---------------------------------------------------------------------------
+// (n) 0.5.0 / alpha.4 additions: prompt semantics, wording correctness,
+//     migration completeness, and honest verification status
+// ---------------------------------------------------------------------------
+record('n1 lead SOP 语义锚点完整（prefix 与 agents MD 双侧）', () => {
+  const leadPrefix = extractPrefixes(read('cordis.patch.yml'))[0].body;
+  const leadMd = read(PRESETS[0].file);
+  const anchors = [
+    '工作流路由', '快速模式', 'BugFix', '标准 SOP', '部分工作流',
+    'IS_PASS', '最多 2 轮', 'TL;DR', '交付概览', '文件清单', '用户下一步建议',
+    '消息中转', '失败与超时兜底', '横向协商绕行', '成员结论为准', '严禁行为',
+    'delegate_to_pm', 'delegate_to_architect', 'delegate_to_engineer', 'delegate_to_qa',
+  ];
+  for (const anchor of anchors) {
+    assert(leadPrefix.includes(anchor), `lead prefix missing SOP anchor: ${anchor}`);
+    assert(leadMd.includes(anchor), `agents/software-team-lead.md missing SOP anchor: ${anchor}`);
+  }
+  return `${anchors.length} anchors x 2 sides`;
+});
+
+record('n2 全文不再断言 send_message 仅父/子或宿主禁止成员直连', () => {
+  const targets = [
+    'cordis.patch.yml', 'skills/software-company-sop/SKILL.md', 'README.md', 'README.en.md',
+    ...PRESETS.map((p) => p.file),
+  ];
+  const banned = [
+    '仅支持直接父/子', '只支持直接父/子', '天然保证成员之间不能互相直连',
+    '成员之间天然不能互相直连', '也不能互相直连', '无法互相直连',
+    'only supports direct parent/child', 'cannot message each other',
+  ];
+  for (const rel of targets) {
+    const text = read(rel);
+    for (const phrase of banned) {
+      assert(!text.includes(phrase), `${rel} still asserts the wrong send_message scope: ${phrase}`);
+    }
+  }
+  return `${targets.length} files clean`;
+});
+
+record('n3 成员直连纪律约束的新措辞已落地', () => {
+  const leadPrefix = extractPrefixes(read('cordis.patch.yml'))[0].body;
+  const leadMd = read(PRESETS[0].file);
+  // W1/W3 canonical wording bolds 不得 as **不得**; tolerate 0-2 asterisks.
+  const disciplineRe = /不得\*{0,2}互相直连/;
+  for (const [label, text] of [['lead prefix', leadPrefix], ['lead md', leadMd]]) {
+    assert(disciplineRe.test(text), `${label} missing 不得互相直连`);
+    assert(/同一 subagent 树|同树/.test(text), `${label} missing subagent-tree scope statement`);
+    assert(text.includes('maxDepth: 1'), `${label} missing maxDepth: 1 isolation basis`);
+  }
+  for (const preset of PRESETS.filter((p) => !p.lead)) {
+    assert(disciplineRe.test(read(preset.file)), `${preset.file} missing 不得互相直连`);
+  }
+  const skill = read('skills/software-company-sop/SKILL.md');
+  assert(skill.includes('纪律约束'), 'SKILL.md missing 纪律约束');
+  for (const rel of ['README.md', 'README.en.md']) {
+    assert(/纪律约束|discipline/.test(read(rel)), `${rel} missing discipline-constraint wording`);
+  }
+  return 'lead + 4 members + SKILL + 2 READMEs';
+});
+
+record('n4 list_agents 容量语义与根代理说明已落地', () => {
+  const leadPrefix = extractPrefixes(read('cordis.patch.yml'))[0].body;
+  const leadMd = read(PRESETS[0].file);
+  for (const [label, text] of [['lead prefix', leadPrefix], ['lead md', leadMd]]) {
+    assert(text.includes('running') && text.includes('limit'), `${label} missing running/limit`);
+    assert(text.includes('根代理'), `${label} missing root-agent note`);
+  }
+  return 'running/limit + 根代理 in prefix + md';
+});
+
+record('n5 wait_agent 超时合法区间与默认值已写明', () => {
+  const leadPrefix = extractPrefixes(read('cordis.patch.yml'))[0].body;
+  const leadMd = read(PRESETS[0].file);
+  for (const [label, text] of [['lead prefix', leadPrefix], ['lead md', leadMd]]) {
+    assert(text.includes('10000') && text.includes('3600000'), `${label} missing 10000-3600000 range`);
+    assert(text.includes('30000'), `${label} missing default 30000`);
+    assert(text.includes('WAIT_INVALID_TIMEOUT'), `${label} missing WAIT_INVALID_TIMEOUT`);
+    assert(!text.includes('30–60 分钟'), `${label} still uses the vague 30–60 分钟 phrasing`);
+  }
+  return 'range + default + error code in prefix + md';
+});
+
+record('n6 兜底节错误分类含 CONTENT_REFUSED 与 INVALID_TOOL_ARGUMENTS', () => {
+  const leadPrefix = extractPrefixes(read('cordis.patch.yml'))[0].body;
+  const leadMd = read(PRESETS[0].file);
+  for (const [label, text] of [['lead prefix', leadPrefix], ['lead md', leadMd]]) {
+    assert(text.includes('CONTENT_REFUSED'), `${label} missing CONTENT_REFUSED`);
+    assert(text.includes('INVALID_TOOL_ARGUMENTS'), `${label} missing INVALID_TOOL_ARGUMENTS`);
+    assert(/默认.*重试|默认可重试|默认重试策略/.test(text), `${label} must note INVALID_TOOL_ARGUMENTS is retryable by default`);
+  }
+  return 'CONTENT_REFUSED + INVALID_TOOL_ARGUMENTS + retryable note';
+});
+
+record('n7 tool-fs applyPatch: false 恰好 5 次（alpha.4 起删键即等于开启）', () => {
+  const text = read('cordis.patch.yml');
+  const count = (text.match(/applyPatch:\s*false/g) || []).length;
+  assert(count === 5, `expected exactly 5 applyPatch: false, found ${count}`);
+  return `${count}`;
+});
+
+record('n8 tool-office 零残留、tool-document 恰好 2 行（PM + engineer）', () => {
+  const text = read('cordis.patch.yml');
+  assert(!text.includes('tool-office'), 'cordis.patch.yml still references tool-office');
+  for (const legacy of ['office_render', 'office_convert', 'office_recalculate']) {
+    assert(!text.includes(legacy), `cordis.patch.yml still references legacy tool ${legacy}`);
+  }
+  const rows = (text.match(/^ {10}- id: tool-document$/gm) || []).length;
+  const names = (text.match(/name: '@deepseek-ai\/dsh-tool-document'/g) || []).length;
+  assert(rows === 2, `expected 2 tool-document rows, found ${rows}`);
+  assert(names === 2, `expected 2 tool-document package names, found ${names}`);
+  return `tool-office=0, tool-document rows=${rows} names=${names}`;
+});
+
+record('n9 全文不出现 alpha.4 运行时已验证结论', () => {
+  const targets = [
+    'compatibility.json', 'README.md', 'README.en.md', 'cordis.patch.yml',
+    'skills/software-company-sop/SKILL.md', ...PRESETS.map((p) => p.file),
+  ];
+  const banned = [
+    /alpha\.4[^。\n]{0,40}(已实测|实测通过|已验证|真机验证通过)/,
+    /alpha\.4[^.\n]{0,40}(verified on|has been verified)/i,
+  ];
+  for (const rel of targets) {
+    const text = read(rel);
+    for (const re of banned) {
+      assert(!re.test(text), `${rel} claims alpha.4 runtime verification`);
+    }
+  }
+  return `${targets.length} files clean`;
+});
+
+record('n10 CI node-version 与 engines 一致，且不再声明 rc.3/rc.4/rc.5 兼容', () => {
+  const wf = read('.github/workflows/verify.yml');
+  assert(!wf.includes('24.9.0'), '.github/workflows/verify.yml still pins 24.9.0');
+  assert(wf.includes('24.22.3'), '.github/workflows/verify.yml must pin 24.22.3');
+  assert(!wf.includes('@deepseek-ai/dsh@0.2.2-rc.3'), 'commented e2e job still installs rc.3');
+  assert(wf.includes('@deepseek-ai/dsh@0.2.3-alpha.4'), 'commented e2e job must reference alpha.4');
+  const pkg = JSON.parse(read('package.json'));
+  assert(pkg.engines.node === '^24.22.3 || >=26.13.1', `engines.node mismatch: ${pkg.engines.node}`);
+  assert(pkg.engines.dsh === '>=0.2.3-alpha.4', `engines.dsh mismatch: ${pkg.engines.dsh}`);
+  for (const rel of ['README.md', 'README.en.md']) {
+    const text = read(rel);
+    for (const stale of ['rc.3 / rc.4 宿主继续兼容', 'rc.3 / rc.4 宿主仍兼容',
+      'rc.3 / rc.4 hosts remain compatible']) {
+      assert(!text.includes(stale), `${rel} still claims rc.3/rc.4 compatibility: ${stale}`);
+    }
+  }
+  return 'CI=24.22.3, engines aligned, no stale compatibility claim';
 });
 
 // ---------------------------------------------------------------------------

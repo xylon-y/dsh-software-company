@@ -1,35 +1,36 @@
 {
   "plugin": "dsh-software-company",
-  "pluginVersion": "0.4.0",
+  "pluginVersion": "0.5.0",
   "bundleType": "pure-configuration",
   "patch": "./cordis.patch.yml",
   "targetHost": "DeepSeek Harness (DSH)",
-  "targetHostVersion": "0.2.2-rc.5",
-  "targetHostTag": "dsh-v0.2.2-rc.5",
+  "targetHostVersion": "0.2.3-alpha.4",
+  "targetHostTag": "dsh-v0.2.3-alpha.4",
   "engines": {
-    "node": ">=24.9.0",
-    "dsh": ">=0.2.2-rc.3"
+    "node": "^24.22.3 || >=26.13.1",
+    "dsh": ">=0.2.3-alpha.4"
   },
   "staticVerification": {
     "command": "node scripts/verify.mjs",
     "description": "Zero-dependency static self-check of package.json, cordis.patch.yml, persona prefixes, agent prompts, the optional skill, and both READMEs."
   },
   "configDumpSelfCheck": "dsh --dump-config",
-  "runtimeVerification": "rc.3: verified on DSH NEXT desktop (kernel 0.2.2-rc.3): 5 presets loaded, lead preset spawned all 4 delegate_to_* members successfully. rc.5: STATIC SELF-CHECK ONLY (node scripts/verify.mjs); real-host verification on 0.2.2-rc.5 is PENDING — no rc.5 runtime claim is made.",
+  "runtimeVerification": "rc.3: verified on DSH NEXT desktop (kernel 0.2.2-rc.3): 5 presets loaded, lead preset spawned all 4 delegate_to_* members successfully. rc.5: STATIC SELF-CHECK ONLY (node scripts/verify.mjs); real-host verification on 0.2.2-rc.5 was PENDING and is now superseded. alpha.4: STATIC SELF-CHECK ONLY (node scripts/verify.mjs) plus package-level authoritative comparison against the official @deepseek-ai/dsh-web-app@0.2.3-alpha.4 presets/standard.patch.yml (byte-identical to the alpha.3 preset) and the alpha.4 package sources; there is NO alpha.4 real-host verification — no alpha.4 runtime claim is made.",
   "changeSummaryFrom": {
-    "from": "0.3.1 / dsh-v0.2.2-rc.3",
-    "to": "0.4.0 / dsh-v0.2.2-rc.5",
+    "from": "0.4.0 / dsh-v0.2.2-rc.5",
+    "to": "0.5.0 / dsh-v0.2.3-alpha.4",
     "changes": [
-      "版本标识：插件版本 0.3.1 -> 0.4.0，目标宿主 0.2.2-rc.3 / dsh-v0.2.2-rc.3 -> 0.2.2-rc.5 / dsh-v0.2.2-rc.5；engines.dsh 下限保持 >=0.2.2-rc.3，继续兼容 rc.3 / rc.4 宿主。",
-      "搜索路由说明：README (zh + en) 新增 rc.5 网页搜索默认行为 —— DeepSeek 模型走 Messages 服务端搜索、其他路由与非模型请求走 DeepSeek Search API，宿主 `WebSearchRequest` 新增可选 `llmProvider`、`web_search` 从 `agent.session.requestContext()` 读取路由；本 bundle 不自设 `web.searchProvider`，`tool-web` 仍为 `fetch: true` / `searchTimeoutMs: 60000`。",
-      "Prompt 澄清与兜底：PM 的 Open Questions 明确经 `send_message` 回传主理人、由主理人持有 `ask_user_question` 代做结构化澄清；lead 的「失败与超时兜底」新增 CONTENT_REFUSED（rc.4 起 DeepSeek `refusal` finish code 变更）内容策略拒答处置；architect / engineer / QA 的团队协作节各加第 6 条能力边界。",
-      "静态自检新增 m1 / m2 / m3 断言：`compatibility.json` 版本与目标宿主字段、`runtimeVerification` 双态标注、两版 README 的 rc.5 搜索路由关键术语；h1 / h2 同时校验 rc.5 目标与 rc.3 兼容线；总计 39 项检查。",
-      "如实标注：`runtimeVerification` 明确 rc.3 真机实测通过、rc.5 仅静态自检且真机验证待办，README 已知限制 #1 同步声明，不宣称任何 rc.5 运行时结论。"
+      "版本标识：插件 0.4.0 -> 0.5.0；目标宿主 0.2.2-rc.5 / dsh-v0.2.2-rc.5 -> 0.2.3-alpha.4 / dsh-v0.2.3-alpha.4；engines.node >=24.9.0 -> ^24.22.3 || >=26.13.1；engines.dsh >=0.2.2-rc.3 -> >=0.2.3-alpha.4（撤销 rc.3 / rc.4 / rc.5 / alpha.3 兼容声明，因 tool-document 在这些宿主上未声明验证；alpha.4 官方 standard preset 与 alpha.3 逐字相同）。",
+      "包迁移（alpha.2 破坏性变更）：PM 与 engineer preset 的行 id tool-office -> tool-document、包名 @deepseek-ai/dsh-tool-office -> @deepseek-ai/dsh-tool-document；工具名 office_* -> document_*；激活技能名仍为 office，参数/结果/错误码不变；tool-document 仍无 config（activationSkills 走默认 ['office']）。dsh-tool-office 最高仅 alpha.2，alpha.3/alpha.4 均不存在。",
+      "表述修正（既存事实错误，非 alpha.4 回归）：send_message 作用域由「仅支持直接父/子通信，天然保证成员之间不能互相直连」改为「成员之间不得互相直连（纪律约束）；宿主层面 send_message 允许同一 subagent 树内任意成员互发，隔离靠 prompt 约束与 maxDepth: 1 保证，而非宿主强制」；同步修正 README.md:117 / README.en.md:117 中「成员 preset 提供 interrupt_agent」的错误（成员 interrupt: false，不注册该工具）。",
+      "兜底与语义补全：list_agents 补 { running, limit, agents } 容量语义（用 running/limit 判断占用，不要数成员行；agents 含根代理）；wait_agent 补 timeout_ms 合法区间 10000–3600000 与默认值 30000 及越界错误码 WAIT_INVALID_TIMEOUT；错误分类追加 INVALID_TOOL_ARGUMENTS（alpha.2 起，默认重试策略含此码）。",
+      "静态自检：AUTHORITATIVE_PACKAGES 移除 tool-office、加入 tool-document 与 tool-cordis，注释与来源标注同步到 alpha.4 官方 presets/standard.patch.yml；k1 与 OFFICE_ROWS 改为按 tool-document 断言并把 tool-cordis 加入禁用列表；新增 n1–n10 十项断言，总计 49 项检查。",
+      "如实标注：runtimeVerification 保留 rc.3 实测与 rc.5 静态历史，新增 alpha.4「仅静态自检 + 包级权威比对、无 alpha.4 真机」；README 已知限制 #1 同步声明；全文不出现任何 alpha.4 运行时结论。"
     ]
   },
   "notes": [
-    "plan-mode / tool-schedule / workflow-ptc / tool-workflow were never introduced; the tool matrix remains a deliberately reduced subset (goal is lead-only, office is PM+engineer-only since 0.3.0).",
+    "plan-mode / tool-schedule / workflow-ptc / tool-workflow were never introduced; the tool matrix remains a deliberately reduced subset (goal is lead-only, document is PM+engineer-only since 0.3.0).",
     "subagent-interrupt-default since rc.1: the official standard preset sets tool-subagent-control to interrupt: false, while the plugin default stays true.",
-    "0.3.0 capability matrix (lead-approved): command-goal + tool-goal on the software-company-lead preset only, tool-office on the product-manager and engineer presets only; plan/schedule/workflow stay unenabled; architect and QA get zero extension (QA acceptance reports are delivered in-conversation). Enforced by scripts/verify.mjs check k1."
+    "0.3.0 capability matrix (lead-approved, package renamed in alpha.2): command-goal + tool-goal on the software-company-lead preset only, tool-document on the product-manager and engineer presets only; plan/schedule/workflow stay unenabled; architect and QA get zero extension (QA acceptance reports are delivered in-conversation). Enforced by scripts/verify.mjs check k1."
   ]
 }

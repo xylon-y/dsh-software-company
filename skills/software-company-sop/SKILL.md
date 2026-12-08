@@ -18,7 +18,7 @@ whenToUse: 当需要在会话中执行软件开发团队的标准作业程序、
 | 工程师 | 寇豆码（Kou） | `software-company-engineer` | `delegate_to_engineer` |
 | QA 工程师 | 严过关（Yan） | `software-company-qa-engineer` | `delegate_to_qa` |
 
-成员预设只挂 `@deepseek-ai/dsh-tool-subagent-control`，不持有任何委派工具，因此不能再委派下级代理，也不能互相直连。
+成员预设只挂 `@deepseek-ai/dsh-tool-subagent-control`，不持有任何委派工具，因此不能再委派下级代理；成员之间不得互相直连是纪律约束（宿主 `send_message` 允许同一 subagent 树内任意成员互发）。
 
 ## 2. 工作流路由判定表（收到请求时首先判断）
 
@@ -53,7 +53,7 @@ whenToUse: 当需要在会话中执行软件开发团队的标准作业程序、
 
 1. 主理人只做编排，严禁自己代写任何成员的专业产出，严禁模拟成员发言。
 2. 成员完成后用 `send_message` 把结构化产出完整回传给主理人；主理人汇总后再转交下一阶段。
-3. `send_message` 仅支持直接父/子通信，成员之间天然不能互相直连；所有跨成员信息流经主理人中转。
+3. 成员之间**不得**互相直连 —— 这是纪律约束，不是宿主强制（宿主层面 `send_message` 允许同一 subagent 树内的任意成员互发）；所有跨成员信息流经主理人中转。
 4. 主理人用 `list_agents` 查看子代理状态，用 `send_message` 追问补充上下文；子代理完成通知（completion notice）自动送达，无需轮询或 sleep。
 5. 每位成员必须用其专属的具名委派工具分派，工具已绑定对应 Agent Preset。
 
