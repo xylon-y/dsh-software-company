@@ -1,6 +1,6 @@
 {
   "plugin": "dsh-software-company",
-  "pluginVersion": "0.5.0",
+  "pluginVersion": "0.6.0",
   "bundleType": "pure-configuration",
   "patch": "./cordis.patch.yml",
   "targetHost": "DeepSeek Harness (DSH)",
@@ -12,11 +12,21 @@
   },
   "staticVerification": {
     "command": "node scripts/verify.mjs",
-    "description": "Zero-dependency static self-check of package.json, cordis.patch.yml, persona prefixes, agent prompts, the optional skill, and both READMEs."
+    "description": "Zero-dependency static self-check of package.json, cordis.patch.yml, persona prefixes, agent prompts, the optional skill, and both READMEs. Reports PASS / SKIP / FAIL; repository-only files (.github/, .gitignore) SKIP when the package runs from an installed tree."
   },
   "configDumpSelfCheck": "dsh --dump-config",
-  "runtimeVerification": "rc.3: verified on DSH NEXT desktop (kernel 0.2.2-rc.3): 5 presets loaded, lead preset spawned all 4 delegate_to_* members successfully. rc.5: STATIC SELF-CHECK ONLY (node scripts/verify.mjs); real-host verification on 0.2.2-rc.5 was PENDING and is now superseded. alpha.4: STATIC SELF-CHECK ONLY (node scripts/verify.mjs) plus package-level authoritative comparison against the official @deepseek-ai/dsh-web-app@0.2.3-alpha.4 presets/standard.patch.yml (byte-identical to the alpha.3 preset) and the alpha.4 package sources; there is NO alpha.4 real-host verification — no alpha.4 runtime claim is made.",
+  "runtimeVerification": "rc.3: verified on DSH NEXT desktop (kernel 0.2.2-rc.3): 5 presets loaded, lead preset spawned all 4 delegate_to_* members successfully. rc.5: STATIC SELF-CHECK ONLY (node scripts/verify.mjs); real-host verification on 0.2.2-rc.5 was PENDING and is now superseded by alpha.4. alpha.4: verified on DSH NEXT desktop (kernel 0.2.3-alpha.4, Electron 44.11.5, Node v24.22.3): all 5 presets loaded, the lead preset holds all 4 delegate_to_* tools, every member self-reports its correct persona, and the capability matrix checks out item by item (members hold 0 delegate tools and no create_goal / update_goal / ask_user_question / interrupt_agent; document_* present on the product-manager and engineer presets only). The host startup log carries no software-company patch warning. Package-level comparison against the official @deepseek-ai/dsh-web-app@0.2.3-alpha.4 presets/standard.patch.yml remains byte-identical.",
   "changeSummaryFrom": {
+    "from": "0.5.0 / dsh-v0.2.3-alpha.4",
+    "to": "0.6.0 / dsh-v0.2.3-alpha.4",
+    "changes": [
+      "真机验证补全：alpha.4 由「仅静态自检」升级为「已在 DSH NEXT 桌面端（内核 0.2.3-alpha.4 / Electron 44.11.5 / Node v24.22.3）实测」——5 个 preset 全部加载、主理人 4 个 delegate_to_* 全部可用、成员身份与能力矩阵逐条为真、宿主启动日志无本插件 patch 告警；runtimeVerification 与 README 已知限制 #1 同步。目标宿主与 engines 门控不变（仍 0.2.3-alpha.4 / ^24.22.3 || >=26.13.1）。",
+      "自检健壮性：scripts/verify.mjs 改为 PASS / SKIP / FAIL 三态。.github/ 与 .gitignore 属仓库专属脚手架、不在 package.json files[] 中，故 0.5.0 的 l1 / l2 / n10 在真实安装目录必然 FAIL（46/49、退出码 1）；现在这些项在文件缺失时 SKIP（并断言其确实不在 files[] 内，意外缺失仍 FAIL），退出码 0。新增 n11（engines 与 README 过期兼容声明，与 CI 文件解耦）与 n12（tool-skill excludedSkills 矩阵），共 51 项检查（安装目录中 3 项为 SKIP）。",
+      "能力降级修复：5 个 preset 的 tool-skill 行新增 config.excludedSkills —— lead 排除 office；product-manager 排除 software-company-sop；architect 排除 office + software-company-sop；engineer 排除 software-company-sop；qa-engineer 排除 office + software-company-sop。此前成员可见并加载自己没有对应工具的技能（架构师 / QA 加载 office 后调用 document_* 必然 unknown tool），且 SOP 速查卡对成员无编排意义。office 的排除与 tool-document 行的分布严格对齐，由 n12 断言。",
+      "文档同步：README.md / README.en.md 增补 0.6.0 增量说明、验证段改为 PASS / SKIP / FAIL 语义并说明仓库专属项的 SKIP、可选 Skill 安装段说明速查卡自 0.6.0 起仅主理人可见（成员加载返回 SKILL_NOT_FOUND、/software-company-sop 手势被宿主忽略）及如何为单个成员重新开放。"
+    ]
+  },
+  "previousChangeSummary": {
     "from": "0.4.0 / dsh-v0.2.2-rc.5",
     "to": "0.5.0 / dsh-v0.2.3-alpha.4",
     "changes": [
@@ -25,12 +35,13 @@
       "表述修正（既存事实错误，非 alpha.4 回归）：send_message 作用域由「仅支持直接父/子通信，天然保证成员之间不能互相直连」改为「成员之间不得互相直连（纪律约束）；宿主层面 send_message 允许同一 subagent 树内任意成员互发，隔离靠 prompt 约束与 maxDepth: 1 保证，而非宿主强制」；同步修正 README.md:117 / README.en.md:117 中「成员 preset 提供 interrupt_agent」的错误（成员 interrupt: false，不注册该工具）。",
       "兜底与语义补全：list_agents 补 { running, limit, agents } 容量语义（用 running/limit 判断占用，不要数成员行；agents 含根代理）；wait_agent 补 timeout_ms 合法区间 10000–3600000 与默认值 30000 及越界错误码 WAIT_INVALID_TIMEOUT；错误分类追加 INVALID_TOOL_ARGUMENTS（alpha.2 起，默认重试策略含此码）。",
       "静态自检：AUTHORITATIVE_PACKAGES 移除 tool-office、加入 tool-document 与 tool-cordis，注释与来源标注同步到 alpha.4 官方 presets/standard.patch.yml；k1 与 OFFICE_ROWS 改为按 tool-document 断言并把 tool-cordis 加入禁用列表；新增 n1–n10 十项断言，总计 49 项检查。",
-      "如实标注：runtimeVerification 保留 rc.3 实测与 rc.5 静态历史，新增 alpha.4「仅静态自检 + 包级权威比对、无 alpha.4 真机」；README 已知限制 #1 同步声明；全文不出现任何 alpha.4 运行时结论。"
+      "如实标注：runtimeVerification 保留 rc.3 实测与 rc.5 静态历史，当时把 alpha.4 记为「仅静态自检 + 包级权威比对」；该结论已由 0.6.0 的桌面端真机运行取代。"
     ]
   },
   "notes": [
     "plan-mode / tool-schedule / workflow-ptc / tool-workflow were never introduced; the tool matrix remains a deliberately reduced subset (goal is lead-only, document is PM+engineer-only since 0.3.0).",
     "subagent-interrupt-default since rc.1: the official standard preset sets tool-subagent-control to interrupt: false, while the plugin default stays true.",
-    "0.3.0 capability matrix (lead-approved, package renamed in alpha.2): command-goal + tool-goal on the software-company-lead preset only, tool-document on the product-manager and engineer presets only; plan/schedule/workflow stay unenabled; architect and QA get zero extension (QA acceptance reports are delivered in-conversation). Enforced by scripts/verify.mjs check k1."
+    "0.3.0 capability matrix (lead-approved, package renamed in alpha.2): command-goal + tool-goal on the software-company-lead preset only, tool-document on the product-manager and engineer presets only; plan/schedule/workflow stay unenabled; architect and QA get zero extension (QA acceptance reports are delivered in-conversation). Enforced by scripts/verify.mjs check k1.",
+    "0.6.0 skill-catalog narrowing relies on @deepseek-ai/dsh-tool-skill's Config.excludedSkills (exact skill names omitted from the catalog, named loads and user invocations; invalid names throw at config validation). The catalog is injected with scope: agent, so each preset row carries its own list. Enforced by scripts/verify.mjs check n12."
   ]
 }

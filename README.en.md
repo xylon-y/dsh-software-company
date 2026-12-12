@@ -19,7 +19,7 @@ This package has **zero JS entry points**: no runtime code, no `dependencies` / 
 | Official tag | `dsh-v0.2.3-alpha.4` |
 | Node requirement | `^24.22.3 \|\| >=26.13.1` (`engines.node`) |
 | Host gate | `engines.dsh: ">=0.2.3-alpha.4"` |
-| Plugin version | `0.5.0` |
+| Plugin version | `0.6.0` |
 | Bundle type | Pure configuration (patch layer: `./cordis.patch.yml`) |
 | Supported profile | `web` (desktop / headless profiles already ship `@deepseek-ai/dsh-*`) |
 | License | MIT |
@@ -34,6 +34,16 @@ This bundle does **not** set `web.searchProvider` itself; `tool-web` parameters 
 
 ---
 
+## 0.6.0 incremental notes (real-host verification + self-check robustness)
+
+This release builds on `0.5.0` with three changes; **the target host and the `engines` gates are unchanged** (still `0.2.3-alpha.4` / `dsh-v0.2.3-alpha.4`):
+
+1. **alpha.4 real-host evidence added**: verified on DSH NEXT desktop (kernel `0.2.3-alpha.4`, Node `v24.22.3`) - all 5 presets load, the lead holds all four `delegate_to_*` tools, members self-report the correct persona, and the capability matrix checks out item by item (members hold 0 delegation tools and no `create_goal` / `update_goal` / `ask_user_question` / `interrupt_agent`; `document_*` on the product-manager and engineer presets only). The host startup log carries no `software-company` patch warning. `runtimeVerification` and known limitation #1 are updated to "alpha.4 verified on a real host".
+2. **Fixed a false failure of the self-check inside an installed tree**: `.github/` and `.gitignore` are repository-only scaffolding and are **not** published per the `files` list in `package.json`, so `0.5.0`'s `l1` / `l2` / `n10` always FAIL when run from a real install path (`<profile>/node_modules/dsh-software-company`) - 46/49, exit code 1. `scripts/verify.mjs` now reports PASS / SKIP / FAIL: those repository-only checks SKIP with the reason printed (while still asserting the path really is absent from `files[]`, so an accidental omission still FAILs) and exit 0. In-repo results are unchanged. Two new checks, `n11` (engines vs stale README compatibility wording, decoupled from CI) and `n12` (skill-catalog narrowing matrix), for **52 checks in total**.
+3. **Per-preset skill catalog (removing a real capability degradation)**: `@deepseek-ai/dsh-tool-skill` injects its catalog per agent, so since `0.6.0` every one of the five presets' `tool-skill` rows sets `excludedSkills` - the lead excludes `office` (it has no `tool-document`), the architect and QA exclude `office` + `software-company-sop`, the product-manager and engineer exclude `software-company-sop`. Previously members could see and load skills for which they own no tool (an architect loading `office` and then calling `document_*` always failed with `unknown tool`). The `office` exclusion is kept strictly aligned with the `tool-document` distribution and asserted by `n12`.
+
+---
+
 ## 0.5.0 / alpha.4 incremental notes
 
 This release moves from `0.4.0` / `dsh-v0.2.2-rc.5` to `0.5.0` / `dsh-v0.2.3-alpha.4`:
@@ -43,7 +53,7 @@ This release moves from `0.4.0` / `dsh-v0.2.2-rc.5` to `0.5.0` / `dsh-v0.2.3-alp
 3. **Wording corrections (pre-existing factual errors, not alpha.4 regressions)**: the `send_message` scope is corrected to "members must not message each other directly (a discipline constraint); at the host level any members in the same subagent tree may message each other, with isolation by prompt constraints and `maxDepth: 1`", and the claim that "member presets provide `interrupt_agent`" is fixed (members set `interrupt: false` and do not register that tool).
 4. **Fallback and semantic completion**: `list_agents` gains `{ running, limit, agents }` capacity semantics; `wait_agent` gains the `timeout_ms` range 10000-3600000, the default 30000 and `WAIT_INVALID_TIMEOUT`; the error taxonomy adds `INVALID_TOOL_ARGUMENTS` (retryable by default).
 5. **Static self-check**: the whitelist drops `tool-office` and adds `tool-document` plus `tool-cordis` (whitelisted only, not enabled); `k1` asserts against `tool-document`; ten new assertions `n1`-`n10` are added for **49 checks in total**.
-6. **Honest verification status**: `runtimeVerification` keeps the rc.3 real-host result and rc.5 static history, and adds alpha.4 "static self-check + package-level authoritative comparison only, NO alpha.4 real-host verification"; known limitation #1 mirrors this; no alpha.4 runtime claim appears anywhere. This bundle is dependency-free and unaffected by the alpha.2 "bundle row package selection rule"; `/office-docx` and similar commands no longer exist - use `/office`.
+6. **Honest verification status**: `runtimeVerification` keeps the rc.3 real-host result and rc.5 static history, and at the time recorded alpha.4 as "static self-check + package-level authoritative comparison only" (superseded by the `0.6.0` alpha.4 real-host run). This bundle is dependency-free and unaffected by the alpha.2 "bundle row package selection rule"; `/office-docx` and similar commands no longer exist - use `/office`.
 
 ---
 
@@ -172,6 +182,8 @@ cp -r skills/software-company-sop <project>/.dsh/skills/
 The resulting path must be `<project>/.dsh/skills/software-company-sop/SKILL.md`; the model can then load it on demand via the `skill` tool. Do not try `!!js` tricks to guess the package path (fragile and possibly blocked by execution policy).
 The user-level `$DSH_HOME/skills` directory and the project-level `.dsh/skills` are **equally valid**: copying once into the user-level directory takes effect globally for all projects (the current deployment uses the user-level directory). This bundle ships no install script, consistent with its zero-`scripts` contract.
 
+Since `0.6.0` this cheat sheet is **visible to the lead only**: all four member presets set `excludedSkills` on their `tool-skill` row to omit `software-company-sop`, so it never appears in a member's catalog, a named `skill` load from a member returns `SKILL_NOT_FOUND`, and the `/software-company-sop` user gesture is ignored by the host. That is deliberate - SOP orchestration is the lead's job and members only need their own role prompts. To re-enable it for one member, delete that entry from the preset's `excludedSkills` list (and update the expected matrix in `scripts/verify.mjs` check `n12`, which will otherwise fail).
+
 ---
 
 ## Verification
@@ -182,7 +194,7 @@ Zero third-party dependencies, plain Node:
 node scripts/verify.mjs
 ```
 
-It prints one PASS/FAIL line per check plus a summary and exits with code 1 on any failure. Coverage: `package.json` fields and version gates, the `files` manifest, `cordis.patch.yml` structure (single `- insert:`, five `sc-` rows, unique row ids / `config.id`, valid `agentPreset` / `toolName`, no delegation instances in member presets), byte-for-byte `prefix` vs `agents/*.md` agreement, prompt interpolation safety, skill frontmatter and size, install commands in both READMEs, and more.
+It prints one PASS / SKIP / FAIL line per check plus a summary, and exits with code 1 on any FAIL. `.github/` and `.gitignore` are repository-only scaffolding that is not published with the package, so those three checks (`l1` / `l2` / `n10`) report SKIP instead of FAIL when the package runs from an installed tree (`<profile>/node_modules/dsh-software-company`). Coverage: `package.json` fields and version gates, the `files` manifest, `cordis.patch.yml` structure (single `- insert:`, five `sc-` rows, unique row ids / `config.id`, valid `agentPreset` / `toolName`, no delegation instances in member presets), byte-for-byte `prefix` vs `agents/*.md` agreement, prompt interpolation safety, skill frontmatter and size, the `tool-skill` `excludedSkills` matrix, install commands in both READMEs, and more.
 
 ### Composed-config self-check (recommended on a real host)
 
@@ -196,7 +208,7 @@ Confirm: all five `software-company-*` presets appear in the composed config tre
 
 ## Known limitations (stated honestly)
 
-1. **Verification status (stated honestly)**: verified on DSH NEXT desktop with kernel `0.2.2-rc.3` (all 5 presets loaded, all four `delegate_to_*` tools available, all members self-reported correctly). **`0.2.2-rc.5` and `0.2.3-alpha.4` have STATIC SELF-CHECK ONLY (alpha.4 also gets package-level authoritative comparison) and have NOT been verified on a real host**; no rc.5 / alpha.4 runtime claim is made. Running `dsh --dump-config` on your own host is still recommended. `runtimeVerification` in `compatibility.json` records this state.
+1. **Verification status (stated honestly)**: verified on DSH NEXT desktop with kernel `0.2.2-rc.3` (all 5 presets loaded, all four `delegate_to_*` tools available, all members self-reported correctly) **and** with kernel `0.2.3-alpha.4` (the same checks plus the full capability matrix item by item, with no `software-company` patch warning in the host log). **`0.2.2-rc.5` had STATIC SELF-CHECK ONLY and was never verified on a real host**; that version has since been superseded by alpha.4. Running `dsh --dump-config` on your own host is still recommended. `runtimeVerification` in `compatibility.json` records this state.
 2. **Pure-configuration bundle**: no custom runtime tools, UI, or JS entry points; all capabilities depend on the `@deepseek-ai/dsh-*` packages shipped by the host profile.
 3. **Token overhead**: the full SOP is injected as a persona `prefix` into the system prompt, so it is carried on every turn and increases per-turn token usage.
 4. **Message topology**: at the host level `send_message` allows any two agents in the same subagent tree to message each other (the `list_agents` tool description states "You can message any other agent in the subagent tree"); **that members must not message each other directly is this bundle's prompt discipline constraint, not a host enforcement** - isolation relies on prompt constraints and `maxDepth: 1`. So "all cross-member information flows are relayed by the lead" depends on members honoring the discipline; lateral negotiation goes through the "peer-consult via lead" path, relayed by the lead.

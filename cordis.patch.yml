@@ -279,6 +279,9 @@
             name: '@deepseek-ai/dsh-skill-filesystem'
           - id: tool-skill
             name: '@deepseek-ai/dsh-tool-skill'
+            config:
+              excludedSkills:
+                - office
           - id: command-goal
             name: '@deepseek-ai/dsh-command-goal'
           - id: tool-goal
@@ -477,6 +480,9 @@
             name: '@deepseek-ai/dsh-skill-filesystem'
           - id: tool-skill
             name: '@deepseek-ai/dsh-tool-skill'
+            config:
+              excludedSkills:
+                - software-company-sop
           - id: tool-todo
             name: '@deepseek-ai/dsh-tool-todo'
             config:
@@ -693,6 +699,10 @@
             name: '@deepseek-ai/dsh-skill-filesystem'
           - id: tool-skill
             name: '@deepseek-ai/dsh-tool-skill'
+            config:
+              excludedSkills:
+                - office
+                - software-company-sop
           - id: tool-todo
             name: '@deepseek-ai/dsh-tool-todo'
             config:
@@ -916,6 +926,9 @@
             name: '@deepseek-ai/dsh-skill-filesystem'
           - id: tool-skill
             name: '@deepseek-ai/dsh-tool-skill'
+            config:
+              excludedSkills:
+                - software-company-sop
           - id: tool-todo
             name: '@deepseek-ai/dsh-tool-todo'
             config:
@@ -1129,6 +1142,10 @@
             name: '@deepseek-ai/dsh-skill-filesystem'
           - id: tool-skill
             name: '@deepseek-ai/dsh-tool-skill'
+            config:
+              excludedSkills:
+                - office
+                - software-company-sop
           - id: tool-todo
             name: '@deepseek-ai/dsh-tool-todo'
             config:

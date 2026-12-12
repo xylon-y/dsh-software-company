@@ -2,8 +2,10 @@
  * Static self-check for the dsh-software-company bundle.
  *
  * Zero third-party dependencies: run with `node scripts/verify.mjs`.
- * Prints one PASS/FAIL line per check plus a summary, and sets
- * process.exitCode = 1 when any check fails.
+ * Prints one PASS/SKIP/FAIL line per check plus a summary, and sets
+ * process.exitCode = 1 when any check fails. Checks over repository-only
+ * scaffolding (`.github/`, `.gitignore` — deliberately not published) report
+ * SKIP in an installed bundle, so the same script is meaningful in both trees.
  *
  * The YAML is intentionally parsed with small, purpose-built text extractors
  * rather than a YAML library, so the verifier itself stays dependency-free.
@@ -61,10 +63,18 @@ const ALLOWED_PLUGIN_NAMES = new Set([
 
 const results = [];
 
+/** Thrown by `skip()`; a check carrying it is neither a pass nor a failure. */
+class SkipSignal extends Error {}
+
 function assert(condition, message) {
   if (!condition) {
     throw new Error(message);
   }
+}
+
+/** Abandon this check as not-applicable, with the reason to print. */
+function skip(message) {
+  throw new SkipSignal(message);
 }
 
 function read(rel) {
@@ -75,11 +85,35 @@ function exists(rel) {
   return existsSync(join(ROOT, rel));
 }
 
+let cachedPkg;
+function pkg() {
+  if (cachedPkg === undefined) cachedPkg = JSON.parse(read('package.json'));
+  return cachedPkg;
+}
+
+/**
+ * Read a repository-only artifact, or skip the check when it is legitimately
+ * absent. Development scaffolding (`.github/`, `.gitignore`) is deliberately
+ * excluded from `files`, so it never reaches an installed bundle; requiring it
+ * there would be a false failure, not a defect. Skipping is only allowed when
+ * `package.json` really omits the path — an unexpected absence still fails.
+ */
+function readRepoOnly(rel) {
+  if (exists(rel)) return read(rel);
+  const published = pkg().files.some((entry) => rel === entry || rel.startsWith(entry.replace(/\/$/, '') + '/'));
+  assert(!published, `${rel} missing but listed in package.json files[]`);
+  skip(`${rel} not published (repository-only, excluded by files[])`);
+}
+
 function record(name, fn) {
   try {
     const detail = fn();
     results.push({ name, ok: true, detail: detail || '' });
   } catch (error) {
+    if (error instanceof SkipSignal) {
+      results.push({ name, ok: true, skipped: true, detail: error.message });
+      return;
+    }
     results.push({ name, ok: false, detail: error && error.message ? error.message : String(error) });
   }
 }
@@ -195,7 +229,7 @@ record('a1 package.json 可解析且必填字段齐全', () => {
     assert(Object.prototype.hasOwnProperty.call(pkg, key), `missing field: ${key}`);
   }
   assert(pkg.name === 'dsh-software-company', `name mismatch: ${pkg.name}`);
-  assert(pkg.version === '0.5.0', `version mismatch: ${pkg.version}`);
+  assert(pkg.version === '0.6.0', `version mismatch: ${pkg.version}`);
   assert(pkg.type === 'module', 'type must be module');
   assert(pkg.license === 'MIT', 'license must be MIT');
   assert(String(pkg.repository.url || '').includes('xylon-y/dsh-software-company'), 'repository url mismatch');
@@ -440,17 +474,18 @@ record('g2 SKILL.md 全文 < 8192 字符', () => {
 // (h) README install command + target version
 // ---------------------------------------------------------------------------
 for (const [id, rel] of [['h1', 'README.md'], ['h2', 'README.en.md']]) {
-  record(`${id} ${rel} 含安装命令、alpha.4 目标、0.5.0 与新门控`, () => {
+  record(`${id} ${rel} 含安装命令、alpha.4 目标、当前版本与新门控`, () => {
     const text = read(rel);
     assert(text.includes('github:xylon-y/dsh-software-company'), `${rel} missing install command`);
     assert(text.includes('0.2.3-alpha.4'), `${rel} missing alpha.4 target version`);
     assert(text.includes('dsh-v0.2.3-alpha.4'), `${rel} missing alpha.4 target tag`);
-    assert(text.includes('0.5.0'), `${rel} missing plugin version 0.5.0`);
+    assert(text.includes(pkg().version), `${rel} missing plugin version ${pkg().version}`);
     assert(text.includes('>=0.2.3-alpha.4'), `${rel} missing new dsh gate`);
     assert(text.includes('^24.22.3 || >=26.13.1'), `${rel} missing new node gate`);
     assert(text.includes('node scripts/verify.mjs'), `${rel} missing verify command`);
     assert(text.includes('--dump-config'), `${rel} missing --dump-config self-check`);
-    return 'install + alpha.4 target + 0.5.0 + new gates + verify + dump-config';
+    assert(text.includes('excludedSkills'), `${rel} missing the 0.6.0 excludedSkills documentation`);
+    return `install + alpha.4 target + ${pkg().version} + new gates + verify + dump-config`;
   });
 }
 
@@ -683,16 +718,15 @@ record('k1 能力矩阵：goal 仅 lead、document 仅 PM+engineer、编排类�
 // ---------------------------------------------------------------------------
 record('l1 .github/workflows/verify.yml 存在且扫描范围覆盖 patch 与 verify 命令', () => {
   const rel = '.github/workflows/verify.yml';
-  assert(exists(rel), `${rel} missing`);
-  const text = read(rel);
+  const text = readRepoOnly(rel);
   assert(text.includes('cordis.patch.yml'), `${rel} must scan cordis.patch.yml (persona prefixes live there)`);
   assert(text.includes('node scripts/verify.mjs'), `${rel} must run node scripts/verify.mjs`);
   return 'exists + scan scope + verify command';
 });
 
 record('l2 .gitignore 存在且忽略 .tmp/', () => {
-  assert(exists('.gitignore'), '.gitignore missing');
-  assert(read('.gitignore').includes('.tmp/'), '.gitignore must ignore .tmp/');
+  const text = readRepoOnly('.gitignore');
+  assert(text.includes('.tmp/'), '.gitignore must ignore .tmp/');
   return '.tmp/ ignored';
 });
 
@@ -709,25 +743,27 @@ record('l3 lead 兜底节存在（prefix 与 agents MD 均含「失败与超时�
 // ---------------------------------------------------------------------------
 record('m1 compatibility.json 版本与目标宿主字段对齐 alpha.4', () => {
   const meta = JSON.parse(read('compatibility.json'));
-  assert(meta.pluginVersion === '0.5.0', `pluginVersion mismatch: ${meta.pluginVersion}`);
+  const version = pkg().version;
+  assert(meta.pluginVersion === version, `pluginVersion mismatch: ${meta.pluginVersion} != package.json ${version}`);
   assert(meta.targetHostVersion === '0.2.3-alpha.4', `targetHostVersion mismatch: ${meta.targetHostVersion}`);
   assert(meta.targetHostTag === 'dsh-v0.2.3-alpha.4', `targetHostTag mismatch: ${meta.targetHostTag}`);
   assert(meta.engines.dsh === '>=0.2.3-alpha.4', `engines.dsh floor mismatch: ${meta.engines.dsh}`);
-  assert(meta.changeSummaryFrom.to === '0.5.0 / dsh-v0.2.3-alpha.4', `changeSummaryFrom.to mismatch: ${meta.changeSummaryFrom.to}`);
-  return 'plugin=0.5.0 target=0.2.3-alpha.4 tag=dsh-v0.2.3-alpha.4 floor=alpha.4';
+  assert(meta.changeSummaryFrom.to === `${version} / dsh-v0.2.3-alpha.4`, `changeSummaryFrom.to mismatch: ${meta.changeSummaryFrom.to}`);
+  return `plugin=${version} target=0.2.3-alpha.4 tag=dsh-v0.2.3-alpha.4 floor=alpha.4`;
 });
 
-record('m2 runtimeVerification 如实标注 rc.3 实测、rc.5 与 alpha.4 仅静态自检', () => {
+record('m2 runtimeVerification 如实标注 rc.3 + alpha.4 实测、rc.5 仅静态自检', () => {
   const meta = JSON.parse(read('compatibility.json'));
   const text = typeof meta.runtimeVerification === 'string' ? meta.runtimeVerification : '';
   assert(text.includes('0.2.2-rc.3'), 'runtimeVerification missing rc.3 kernel marker');
   assert(text.includes('0.2.2-rc.5'), 'runtimeVerification missing rc.5 history marker');
   assert(text.includes('0.2.3-alpha.4'), 'runtimeVerification missing alpha.4 target marker');
-  assert(/PENDING/i.test(text), 'runtimeVerification missing PENDING marker');
   assert(/STATIC SELF-CHECK/i.test(text), 'runtimeVerification missing static self-check marker');
   assert(!/rc\.5[^.]*(verified on|passed)/i.test(text), 'runtimeVerification must not claim rc.5 runtime verification');
-  assert(!/alpha\.4[^.]*(verified on|passed)/i.test(text), 'runtimeVerification must not claim alpha.4 runtime verification');
-  return 'rc.3 verified / rc.5 + alpha.4 static-only + PENDING';
+  // alpha.4 gained real-host evidence; the record must say so instead of PENDING.
+  assert(/alpha\.4[^.]*verified on/i.test(text), 'runtimeVerification must record the alpha.4 real-host run');
+  assert(!/alpha\.4[^.]*PENDING/i.test(text), 'runtimeVerification still marks alpha.4 as PENDING');
+  return 'rc.3 + alpha.4 verified / rc.5 static-only';
 });
 
 record('m3 两版 README 含 rc.5 搜索路由关键术语', () => {
@@ -853,33 +889,47 @@ record('n8 tool-office 零残留、tool-document 恰好 2 行（PM + engineer）
   return `tool-office=0, tool-document rows=${rows} names=${names}`;
 });
 
-record('n9 全文不出现 alpha.4 运行时已验证结论', () => {
+// n9 keeps the verification-status wording honest in BOTH directions: alpha.4 now
+// has real-host evidence (so stale "not yet verified / PENDING" wording must be gone),
+// while rc.5 never got its own run (so no rc.5 runtime claim may appear).
+record('n9 验证状态表述与事实一致（alpha.4 已真机 / rc.5 仍仅静态）', () => {
   const targets = [
     'compatibility.json', 'README.md', 'README.en.md', 'cordis.patch.yml',
     'skills/software-company-sop/SKILL.md', ...PRESETS.map((p) => p.file),
   ];
-  const banned = [
-    /alpha\.4[^。\n]{0,40}(已实测|实测通过|已验证|真机验证通过)/,
-    /alpha\.4[^.\n]{0,40}(verified on|has been verified)/i,
+  const stale = [
+    /alpha\.4[^。\n]{0,30}(尚未|没有|无)[^。\n]{0,10}(真机|实测|验证)/,
+    /alpha\.4[^.\n]{0,30}(not verified|no real-host|PENDING)/i,
+  ];
+  const unsupported = [
+    /rc\.5[^。\n]{0,40}(已实测|实测通过|已验证|真机验证通过)/,
+    /rc\.5[^.\n]{0,40}(verified on|has been verified)/i,
   ];
   for (const rel of targets) {
     const text = read(rel);
-    for (const re of banned) {
-      assert(!re.test(text), `${rel} claims alpha.4 runtime verification`);
+    for (const re of stale) {
+      assert(!re.test(text), `${rel} still marks alpha.4 as unverified`);
+    }
+    for (const re of unsupported) {
+      assert(!re.test(text), `${rel} claims rc.5 runtime verification`);
     }
   }
-  return `${targets.length} files clean`;
+  return `${targets.length} files consistent`;
 });
 
-record('n10 CI node-version 与 engines 一致，且不再声明 rc.3/rc.4/rc.5 兼容', () => {
-  const wf = read('.github/workflows/verify.yml');
+record('n10 CI node-version 与 engines 一致（仓库专属文件）', () => {
+  const wf = readRepoOnly('.github/workflows/verify.yml');
   assert(!wf.includes('24.9.0'), '.github/workflows/verify.yml still pins 24.9.0');
   assert(wf.includes('24.22.3'), '.github/workflows/verify.yml must pin 24.22.3');
   assert(!wf.includes('@deepseek-ai/dsh@0.2.2-rc.3'), 'commented e2e job still installs rc.3');
   assert(wf.includes('@deepseek-ai/dsh@0.2.3-alpha.4'), 'commented e2e job must reference alpha.4');
-  const pkg = JSON.parse(read('package.json'));
-  assert(pkg.engines.node === '^24.22.3 || >=26.13.1', `engines.node mismatch: ${pkg.engines.node}`);
-  assert(pkg.engines.dsh === '>=0.2.3-alpha.4', `engines.dsh mismatch: ${pkg.engines.dsh}`);
+  return 'CI=24.22.3, e2e job pinned to alpha.4';
+});
+
+record('n11 engines 与 README 无过期兼容声明', () => {
+  const pkgJson = pkg();
+  assert(pkgJson.engines.node === '^24.22.3 || >=26.13.1', `engines.node mismatch: ${pkgJson.engines.node}`);
+  assert(pkgJson.engines.dsh === '>=0.2.3-alpha.4', `engines.dsh mismatch: ${pkgJson.engines.dsh}`);
   for (const rel of ['README.md', 'README.en.md']) {
     const text = read(rel);
     for (const stale of ['rc.3 / rc.4 宿主继续兼容', 'rc.3 / rc.4 宿主仍兼容',
@@ -887,23 +937,76 @@ record('n10 CI node-version 与 engines 一致，且不再声明 rc.3/rc.4/rc.5 
       assert(!text.includes(stale), `${rel} still claims rc.3/rc.4 compatibility: ${stale}`);
     }
   }
-  return 'CI=24.22.3, engines aligned, no stale compatibility claim';
+  return 'engines aligned, no stale compatibility claim';
+});
+
+record('n12 tool-skill 按 preset 收窄技能目录（excludedSkills 矩阵）', () => {
+  const text = read('cordis.patch.yml');
+  const blocks = splitPresets(text);
+  // Host contract being relied on: @deepseek-ai/dsh-tool-skill Config.excludedSkills
+  // omits exact skill names from that agent's catalog, its named `skill` loads, and
+  // user `/name` invocations. The catalog is emitted per agent scope, so a per-preset
+  // row config is the only way to stop a member from loading a skill whose tools the
+  // preset does not enable (e.g. `office` -> document_* on a preset without tool-document).
+  const EXPECTED = {
+    'software-company-lead': ['office'],
+    'software-company-product-manager': ['software-company-sop'],
+    'software-company-architect': ['office', 'software-company-sop'],
+    'software-company-engineer': ['software-company-sop'],
+    'software-company-qa-engineer': ['office', 'software-company-sop'],
+  };
+  const rowRe = /^ {10}- id: tool-skill\n {12}name: '@deepseek-ai\/dsh-tool-skill'\n {12}config:\n {14}excludedSkills:\n((?: {16}- \S+\n?)+)/m;
+  let configured = 0;
+  for (const preset of PRESETS) {
+    const chunk = blocks.get(preset.rowId);
+    assert(chunk, `missing preset block: ${preset.rowId}`);
+    const m = chunk.match(rowRe);
+    assert(m, `${preset.rowId}: tool-skill row must carry an explicit excludedSkills config`);
+    configured += 1;
+    const listed = [...m[1].matchAll(/- (\S+)/g)].map((x) => x[1]);
+    assert(new Set(listed).size === listed.length, `${preset.rowId}: duplicate entries in excludedSkills`);
+    const expected = EXPECTED[preset.presetId];
+    assert(listed.length === expected.length && expected.every((n) => listed.includes(n)),
+      `${preset.rowId}: excludedSkills ${JSON.stringify(listed)} != expected ${JSON.stringify(expected)}`);
+    // A preset that omits a skill from its catalog must not enable that skill's tools either.
+    if (!listed.includes('office')) {
+      assert(/^ {10}- id: tool-document$/m.test(chunk), `${preset.rowId}: keeps office but has no tool-document row`);
+    } else {
+      assert(!/^ {10}- id: tool-document$/m.test(chunk), `${preset.rowId}: excludes office yet still enables tool-document`);
+    }
+    // The SOP card is a lead-side aid: no member prompt may instruct loading it
+    // (the host-level exclusion already blocks the load; this keeps the prose honest).
+    if (!preset.lead) {
+      const prose = extractPrefixes(chunk);
+      for (const block of prose) {
+        assert(!block.body.includes('software-company-sop'),
+          `${preset.rowId}: member persona prefix must not name the optional SOP skill`);
+      }
+    }
+  }
+  assert((text.match(/^ {10}- id: tool-skill$/gm) || []).length === 5, 'expected exactly 5 tool-skill rows');
+  assert(configured === 5, `only ${configured}/5 tool-skill rows configured`);
+  return '5/5 rows configured; office follows tool-document distribution';
 });
 
 // ---------------------------------------------------------------------------
 // report
 // ---------------------------------------------------------------------------
 let passed = 0;
+let skipped = 0;
 for (const item of results) {
-  const tag = item.ok ? 'PASS' : 'FAIL';
+  const tag = item.skipped ? 'SKIP' : item.ok ? 'PASS' : 'FAIL';
   const suffix = item.detail ? ` - ${item.detail}` : '';
   console.log(`[${tag}] ${item.name}${suffix}`);
+  if (item.skipped) {
+    skipped += 1;
+  }
   if (item.ok) {
     passed += 1;
   }
 }
 console.log('');
-console.log(`Summary: ${passed}/${results.length} checks passed`);
+console.log(`Summary: ${passed}/${results.length} checks passed (${skipped} skipped: repository-only files)`);
 if (passed !== results.length) {
   console.log('RESULT: FAIL');
   process.exitCode = 1;

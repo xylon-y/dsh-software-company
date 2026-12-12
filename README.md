@@ -19,7 +19,7 @@
 | 官方 tag | `dsh-v0.2.3-alpha.4` |
 | Node 要求 | `^24.22.3 \|\| >=26.13.1`（`engines.node`） |
 | 宿主门控 | `engines.dsh: ">=0.2.3-alpha.4"` |
-| 插件版本 | `0.5.0` |
+| 插件版本 | `0.6.0` |
 | Bundle 类型 | 纯配置（patch 层：`./cordis.patch.yml`） |
 | 适用 profile | `web`（桌面端 / headless 均自带 `@deepseek-ai/dsh-*` 包） |
 | License | MIT |
@@ -34,6 +34,16 @@
 
 ---
 
+## 0.6.0 增量说明（真机验证 + 自检健壮性）
+
+本次在 `0.5.0` 基础上做三件事，**目标宿主与 `engines` 门控不变**（仍为 `0.2.3-alpha.4` / `dsh-v0.2.3-alpha.4`）：
+
+1. **补齐 alpha.4 真机证据**：已在 DSH NEXT 桌面端（内核 `0.2.3-alpha.4`、Node `v24.22.3`）实测——5 个 preset 全部加载，主理人 4 个 `delegate_to_*` 全部可用，成员正确自报身份，能力矩阵逐条为真（成员 0 个委派工具、无 `create_goal` / `update_goal` / `ask_user_question` / `interrupt_agent`；`document_*` 仅 PM 与工程师）。`runtimeVerification` 与已知限制 #1 同步更新为「alpha.4 已真机实测」。宿主日志中无任何 `software-company` 相关 patch 告警。
+2. **修复自检脚本在安装目录的假失败**：`.github/` 与 `.gitignore` 是仓库专属脚手架，按 `package.json` 的 `files` 清单**不会**随包发布，因此 `0.5.0` 的 `l1` / `l2` / `n10` 在真实安装路径（`<profile>/node_modules/dsh-software-company`）必然 FAIL（46/49、退出码 1）。`scripts/verify.mjs` 改为 PASS / SKIP / FAIL 三态：仓库专属文件缺失时输出 SKIP 并给出依据（同时断言该路径确实不在 `files` 里，意外缺失仍然 FAIL），退出码 0。仓库内运行结果不变。新增 `n11`（engines 与 README 过期兼容声明，与 CI 解耦）与 `n12`（技能目录收窄矩阵），共 **51 项检查**（安装目录中 3 项显示 SKIP）。
+3. **按 preset 收窄技能目录（消除真实能力降级）**：`@deepseek-ai/dsh-tool-skill` 的技能目录按 agent 作用域注入，`0.5.0` 起为 5 个 preset 的 `tool-skill` 行显式配置 `excludedSkills`——主理人排除 `office`（无 `tool-document`），架构师与 QA 排除 `office` + `software-company-sop`，产品经理与工程师排除 `software-company-sop`。此前成员能看到并加载自己**没有对应工具**的技能（如架构师加载 `office` 后调用 `document_*` 必然报 `unknown tool`）。`office` 的排除与 `tool-document` 的分布严格对齐，由 `n12` 断言。
+
+---
+
 ## 0.5.0 / alpha.4 增量适配说明
 
 本次从 `0.4.0` / `dsh-v0.2.2-rc.5` 升级到 `0.5.0` / `dsh-v0.2.3-alpha.4`，改动如下：
@@ -43,7 +53,7 @@
 3. **表述修正（既存事实错误，非 alpha.4 回归）**：`send_message` 作用域改为「成员之间不得互相直连（纪律约束）；宿主层面允许同一 subagent 树内任意成员互发，隔离靠 prompt 约束与 `maxDepth: 1`」，并修正「成员 preset 提供 `interrupt_agent`」的错误（成员 `interrupt: false`，不注册该工具）。
 4. **兜底与语义补全**：`list_agents` 补 `{ running, limit, agents }` 容量语义；`wait_agent` 补 `timeout_ms` 合法区间 10000–3600000 与默认值 30000 及 `WAIT_INVALID_TIMEOUT`；错误分类追加 `INVALID_TOOL_ARGUMENTS`（默认可重试）。
 5. **静态自检**：白名单移除 `tool-office`、加入 `tool-document` 与 `tool-cordis`（仅白名单不启用）；`k1` 按 `tool-document` 断言；新增 `n1`–`n10` 共十项断言，总计 **49 项检查**。
-6. **如实标注**：`runtimeVerification` 保留 rc.3 实测与 rc.5 静态历史，新增 alpha.4「仅静态自检 + 包级权威比对、无 alpha.4 真机」；已知限制 #1 同步声明；全文不出现任何 alpha.4 运行时结论。本包零依赖，不受 alpha.2「bundle 行包选择规则」影响；`/office-docx` 等命令已不存在，统一 `/office`。
+6. **如实标注**：`runtimeVerification` 保留 rc.3 实测与 rc.5 静态历史，当时把 alpha.4 记为「仅静态自检 + 包级权威比对」（该结论已由 `0.6.0` 的 alpha.4 真机实测取代）；本包零依赖，不受 alpha.2「bundle 行包选择规则」影响；`/office-docx` 等命令已不存在，统一 `/office`。
 
 ---
 
@@ -172,6 +182,8 @@ cp -r skills/software-company-sop <project>/.dsh/skills/
 复制后应存在 `<project>/.dsh/skills/software-company-sop/SKILL.md`，模型即可通过 `skill` 工具按需加载。不要用 `!!js` 之类手段去猜插件包路径（脆弱且可能被执行策略拦截）。
 用户级 `$DSH_HOME/skills` 与项目级 `.dsh/skills` **等价有效**：复制到用户级目录一次即对全局所有项目生效（当前部署即用用户级）。本 bundle 不提供安装脚本（与零 `scripts` 契约一致）。
 
+自 `0.6.0` 起，这张速查卡**只对主理人可见**：4 个成员 preset 的 `tool-skill` 行都用 `excludedSkills` 排除了 `software-company-sop`，因此成员的技能目录里不会出现它、`skill` 工具加载它会返回 `SKILL_NOT_FOUND`、`/software-company-sop` 手势同样被宿主忽略。这是刻意设计——SOP 编排属于主理人职责，成员只需自己的角色提示词。若你希望某个成员也能加载它，删除该 preset `tool-skill` 行 `excludedSkills` 里的对应条目即可（`scripts/verify.mjs` 的 `n12` 会随之失败，需同步更新期望矩阵）。
+
 ---
 
 ## 验证
@@ -182,7 +194,7 @@ cp -r skills/software-company-sop <project>/.dsh/skills/
 node scripts/verify.mjs
 ```
 
-会逐项输出 PASS/FAIL 并汇总；任一项失败则退出码为 1。覆盖：`package.json` 字段与版本门控、`files` 清单、`cordis.patch.yml` 结构（单个 `- insert:`、5 个 `sc-` 行、行 id / `config.id` 唯一、`agentPreset` / `toolName` 合法、成员无委派实例）、`prefix` 与 `agents/*.md` 逐字一致、prompt 插值安全、Skill frontmatter 与长度、两份 README 的安装命令等。
+会逐项输出 PASS / SKIP / FAIL 并汇总；任一项 FAIL 则退出码为 1。`.github/` 与 `.gitignore` 属于仓库专属脚手架、不随包发布，因此这三项（`l1` / `l2` / `n10`）在安装目录（`<profile>/node_modules/dsh-software-company`）会显示 SKIP 而非 FAIL。覆盖：`package.json` 字段与版本门控、`files` 清单、`cordis.patch.yml` 结构（单个 `- insert:`、5 个 `sc-` 行、行 id / `config.id` 唯一、`agentPreset` / `toolName` 合法、成员无委派实例）、`prefix` 与 `agents/*.md` 逐字一致、prompt 插值安全、Skill frontmatter 与长度、`tool-skill` 的 `excludedSkills` 矩阵、两份 README 的安装命令等。
 
 ### 组合配置自检（建议真机执行）
 
@@ -196,7 +208,7 @@ dsh --dump-config
 
 ## 已知限制（如实标注）
 
-1. **验证状态（如实标注）**：`0.2.2-rc.3` 桌面端已实测（5 个 preset 全部加载、4 个 `delegate_to_*` 工具可用、4 名成员正确自报身份）；**`0.2.2-rc.5` 与 `0.2.3-alpha.4` 均仅完成静态自检（alpha.4 另做包级权威比对），尚未在真机验证**，请勿据本包推断 rc.5 / alpha.4 的运行时结论。仍建议在自有宿主上跑一次 `dsh --dump-config` 复核组合配置。`compatibility.json` 的 `runtimeVerification` 同步记录该状态。
+1. **验证状态（如实标注）**：`0.2.2-rc.3` 与 `0.2.3-alpha.4` 桌面端均已实测（5 个 preset 全部加载、4 个 `delegate_to_*` 工具可用、4 名成员正确自报身份；alpha.4 另核对能力矩阵逐条为真，宿主日志无本插件 patch 告警）；**`0.2.2-rc.5` 仅完成静态自检，未真机验证**（该版本已被 alpha.4 取代）。仍建议在自有宿主上跑一次 `dsh --dump-config` 复核组合配置。`compatibility.json` 的 `runtimeVerification` 同步记录该状态。
 2. **纯配置 Bundle**：不提供自定义运行时工具、UI 或 JS 入口；所有能力依赖宿主 profile 自带的 `@deepseek-ai/dsh-*` 包。
 3. **token 开销**：完整 SOP 作为 persona `prefix` 注入系统提示，每轮对话都会携带，会增加每轮 token 消耗。
 4. **消息拓扑**：`send_message` 在宿主层面允许同一 subagent 树内的任意成员互发（`list_agents` 的工具描述明写 "You can message any other agent in the subagent tree"），**成员之间不得互相直连是本 bundle 的 prompt 纪律约束，不是宿主强制** —— 隔离靠 prompt 约束与 `maxDepth: 1` 保证。因此「所有跨成员信息流经主理人中转」依赖成员遵守纪律；需要横向协商时走「横向协商绕行（peer-consult via lead）」由主理人中转。
