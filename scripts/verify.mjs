@@ -34,10 +34,11 @@ const LEGACY_NAMES = /\b(Alice|Bob|Alex|Edward)\b/g;
 const WORKBUDDY_MECHANISMS = ['TeamCreate', 'subagent_type', 'TaskCreate', 'Agent(name=', 'shutdown_request'];
 
 /**
- * Authoritative @deepseek-ai/dsh-* package names for DSH 0.2.3-alpha.4.
+ * Authoritative @deepseek-ai/dsh-* package names for DSH 0.3.0-rc.1.
  *
- * SOURCE: @deepseek-ai/dsh-web-app@0.2.3-alpha.4 presets/standard.patch.yml @ tag dsh-v0.2.3-alpha.4
- * (byte-identical to the alpha.3 preset; the official DeepSeek Harness web-app standard preset).
+ * SOURCE: @deepseek-ai/dsh-web-app@0.3.0-rc.1 presets/standard.patch.yml @ tag dsh-v0.3.0-rc.1
+ * (byte-identical to the alpha.4 preset, which was byte-identical to alpha.3;
+ * all 23 packages available at rc.1; the official DeepSeek Harness web-app standard preset).
  * `tool-cordis` exists in the official standard set: this bundle whitelists it for spelling validation
  * but deliberately leaves it unenabled, guarded by the k1 forbidden list.
  *
@@ -229,7 +230,7 @@ record('a1 package.json 可解析且必填字段齐全', () => {
     assert(Object.prototype.hasOwnProperty.call(pkg, key), `missing field: ${key}`);
   }
   assert(pkg.name === 'dsh-software-company', `name mismatch: ${pkg.name}`);
-  assert(pkg.version === '0.6.0', `version mismatch: ${pkg.version}`);
+  assert(pkg.version === '0.7.0', `version mismatch: ${pkg.version}`);
   assert(pkg.type === 'module', 'type must be module');
   assert(pkg.license === 'MIT', 'license must be MIT');
   assert(String(pkg.repository.url || '').includes('xylon-y/dsh-software-company'), 'repository url mismatch');
@@ -245,10 +246,10 @@ record('a1 package.json 可解析且必填字段齐全', () => {
 
 record('a2 engines.dsh / engines.node 版本门控', () => {
   const pkg = JSON.parse(read('package.json'));
-  assert(typeof pkg.engines.dsh === 'string' && pkg.engines.dsh.includes('0.2.3-alpha.4'), 'engines.dsh must contain 0.2.3-alpha.4');
+  assert(typeof pkg.engines.dsh === 'string' && pkg.engines.dsh.includes('0.3.0-rc.1'), 'engines.dsh must contain 0.3.0-rc.1');
   assert(typeof pkg.engines.node === 'string' && pkg.engines.node.includes('24.22.3'), 'engines.node must require >= 24.22.3');
   assert(pkg.engines.node === '^24.22.3 || >=26.13.1', `engines.node exact value: ${pkg.engines.node}`);
-  assert(pkg.engines.dsh === '>=0.2.3-alpha.4', `engines.dsh exact value: ${pkg.engines.dsh}`);
+  assert(pkg.engines.dsh === '>=0.3.0-rc.1', `engines.dsh exact value: ${pkg.engines.dsh}`);
   return `node=${pkg.engines.node} dsh=${pkg.engines.dsh}`;
 });
 
@@ -474,18 +475,19 @@ record('g2 SKILL.md 全文 < 8192 字符', () => {
 // (h) README install command + target version
 // ---------------------------------------------------------------------------
 for (const [id, rel] of [['h1', 'README.md'], ['h2', 'README.en.md']]) {
-  record(`${id} ${rel} 含安装命令、alpha.4 目标、当前版本与新门控`, () => {
+  record(`${id} ${rel} 含安装命令、rc.1 目标、当前版本与新门控`, () => {
     const text = read(rel);
     assert(text.includes('github:xylon-y/dsh-software-company'), `${rel} missing install command`);
-    assert(text.includes('0.2.3-alpha.4'), `${rel} missing alpha.4 target version`);
-    assert(text.includes('dsh-v0.2.3-alpha.4'), `${rel} missing alpha.4 target tag`);
+    assert(text.includes('0.3.0-rc.1'), `${rel} missing rc.1 target version`);
+    assert(text.includes('dsh-v0.3.0-rc.1'), `${rel} missing rc.1 target tag`);
     assert(text.includes(pkg().version), `${rel} missing plugin version ${pkg().version}`);
-    assert(text.includes('>=0.2.3-alpha.4'), `${rel} missing new dsh gate`);
+    assert(text.includes('>=0.3.0-rc.1'), `${rel} missing new dsh gate`);
     assert(text.includes('^24.22.3 || >=26.13.1'), `${rel} missing new node gate`);
     assert(text.includes('node scripts/verify.mjs'), `${rel} missing verify command`);
     assert(text.includes('--dump-config'), `${rel} missing --dump-config self-check`);
     assert(text.includes('excludedSkills'), `${rel} missing the 0.6.0 excludedSkills documentation`);
-    return `install + alpha.4 target + ${pkg().version} + new gates + verify + dump-config`;
+    assert(text.includes('npm i -g @deepseek-ai/dsh@0.3.0-rc.1'), `${rel} missing explicit rc.1 install hint`);
+    return `install + rc.1 target + ${pkg().version} + RC1_INSTALL + new gates + verify + dump-config`;
   });
 }
 
@@ -741,29 +743,35 @@ record('l3 lead 兜底节存在（prefix 与 agents MD 均含「失败与超时�
 // ---------------------------------------------------------------------------
 // (m) 0.5.0 / alpha.4 adaptation: compatibility metadata + honest verification
 // ---------------------------------------------------------------------------
-record('m1 compatibility.json 版本与目标宿主字段对齐 alpha.4', () => {
+record('m1 compatibility.json 版本与目标宿主字段对齐 rc.1', () => {
   const meta = JSON.parse(read('compatibility.json'));
   const version = pkg().version;
   assert(meta.pluginVersion === version, `pluginVersion mismatch: ${meta.pluginVersion} != package.json ${version}`);
-  assert(meta.targetHostVersion === '0.2.3-alpha.4', `targetHostVersion mismatch: ${meta.targetHostVersion}`);
-  assert(meta.targetHostTag === 'dsh-v0.2.3-alpha.4', `targetHostTag mismatch: ${meta.targetHostTag}`);
-  assert(meta.engines.dsh === '>=0.2.3-alpha.4', `engines.dsh floor mismatch: ${meta.engines.dsh}`);
-  assert(meta.changeSummaryFrom.to === `${version} / dsh-v0.2.3-alpha.4`, `changeSummaryFrom.to mismatch: ${meta.changeSummaryFrom.to}`);
-  return `plugin=${version} target=0.2.3-alpha.4 tag=dsh-v0.2.3-alpha.4 floor=alpha.4`;
+  assert(meta.targetHostVersion === '0.3.0-rc.1', `targetHostVersion mismatch: ${meta.targetHostVersion}`);
+  assert(meta.targetHostTag === 'dsh-v0.3.0-rc.1', `targetHostTag mismatch: ${meta.targetHostTag}`);
+  assert(meta.engines.dsh === '>=0.3.0-rc.1', `engines.dsh floor mismatch: ${meta.engines.dsh}`);
+  assert(meta.changeSummaryFrom.to === `${version} / dsh-v0.3.0-rc.1`, `changeSummaryFrom.to mismatch: ${meta.changeSummaryFrom.to}`);
+  assert(meta.previousChangeSummary && meta.previousChangeSummary.to === '0.5.0 / dsh-v0.2.3-alpha.4',
+    'previousChangeSummary (remote history structure) must be preserved');
+  return `plugin=${version} target=0.3.0-rc.1 tag=dsh-v0.3.0-rc.1 floor=rc.1`;
 });
 
-record('m2 runtimeVerification 如实标注 rc.3 + alpha.4 实测、rc.5 仅静态自检', () => {
+record('m2 runtimeVerification 如实标注 rc.3 + alpha.4 实测、rc.5 与 rc.1 仅静态自检', () => {
   const meta = JSON.parse(read('compatibility.json'));
   const text = typeof meta.runtimeVerification === 'string' ? meta.runtimeVerification : '';
   assert(text.includes('0.2.2-rc.3'), 'runtimeVerification missing rc.3 kernel marker');
   assert(text.includes('0.2.2-rc.5'), 'runtimeVerification missing rc.5 history marker');
   assert(text.includes('0.2.3-alpha.4'), 'runtimeVerification missing alpha.4 target marker');
+  assert(text.includes('0.3.0-rc.1'), 'runtimeVerification missing rc.1 target marker');
   assert(/STATIC SELF-CHECK/i.test(text), 'runtimeVerification missing static self-check marker');
   assert(!/rc\.5[^.]*(verified on|passed)/i.test(text), 'runtimeVerification must not claim rc.5 runtime verification');
-  // alpha.4 gained real-host evidence; the record must say so instead of PENDING.
+  // alpha.4 gained real-host evidence (remote 0.6.0 achievement); preserve that fact.
   assert(/alpha\.4[^.]*verified on/i.test(text), 'runtimeVerification must record the alpha.4 real-host run');
   assert(!/alpha\.4[^.]*PENDING/i.test(text), 'runtimeVerification still marks alpha.4 as PENDING');
-  return 'rc.3 + alpha.4 verified / rc.5 static-only';
+  // rc.1 is static-only: no runtime claim, PENDING retained.
+  assert(/NO 0\.3\.0-rc\.1 real-host verification/i.test(text), 'runtimeVerification must deny rc.1 real-host verification');
+  assert(!/0\.3\.0-rc\.1[^.]*(verified on|passed)/i.test(text), 'runtimeVerification must not claim rc.1 runtime verification');
+  return 'rc.3 + alpha.4 verified / rc.5 + rc.1 static-only';
 });
 
 record('m3 两版 README 含 rc.5 搜索路由关键术语', () => {
@@ -922,19 +930,19 @@ record('n10 CI node-version 与 engines 一致（仓库专属文件）', () => {
   assert(!wf.includes('24.9.0'), '.github/workflows/verify.yml still pins 24.9.0');
   assert(wf.includes('24.22.3'), '.github/workflows/verify.yml must pin 24.22.3');
   assert(!wf.includes('@deepseek-ai/dsh@0.2.2-rc.3'), 'commented e2e job still installs rc.3');
-  assert(wf.includes('@deepseek-ai/dsh@0.2.3-alpha.4'), 'commented e2e job must reference alpha.4');
-  return 'CI=24.22.3, e2e job pinned to alpha.4';
+  assert(wf.includes('@deepseek-ai/dsh@0.3.0-rc.1'), 'commented e2e job must reference rc.1');
+  return 'CI=24.22.3, e2e job pinned to rc.1';
 });
 
 record('n11 engines 与 README 无过期兼容声明', () => {
   const pkgJson = pkg();
   assert(pkgJson.engines.node === '^24.22.3 || >=26.13.1', `engines.node mismatch: ${pkgJson.engines.node}`);
-  assert(pkgJson.engines.dsh === '>=0.2.3-alpha.4', `engines.dsh mismatch: ${pkgJson.engines.dsh}`);
+  assert(pkgJson.engines.dsh === '>=0.3.0-rc.1', `engines.dsh mismatch: ${pkgJson.engines.dsh}`);
   for (const rel of ['README.md', 'README.en.md']) {
     const text = read(rel);
     for (const stale of ['rc.3 / rc.4 宿主继续兼容', 'rc.3 / rc.4 宿主仍兼容',
-      'rc.3 / rc.4 hosts remain compatible']) {
-      assert(!text.includes(stale), `${rel} still claims rc.3/rc.4 compatibility: ${stale}`);
+      'rc.3 / rc.4 hosts remain compatible', 'alpha.4 宿主继续兼容', 'alpha.4 hosts remain compatible']) {
+      assert(!text.includes(stale), `${rel} still claims rc.3/rc.4/alpha.4 compatibility: ${stale}`);
     }
   }
   return 'engines aligned, no stale compatibility claim';
@@ -987,6 +995,98 @@ record('n12 tool-skill 按 preset 收窄技能目录（excludedSkills 矩阵）'
   assert((text.match(/^ {10}- id: tool-skill$/gm) || []).length === 5, 'expected exactly 5 tool-skill rows');
   assert(configured === 5, `only ${configured}/5 tool-skill rows configured`);
   return '5/5 rows configured; office follows tool-document distribution';
+});
+
+record('n13 rc.1 破坏性字段零出现且 4 委派实例四字段不变', () => {
+  const text = read('cordis.patch.yml');
+  // 精确匹配 YAML 键（含行内值，如 "persona: xxx"），不得用 includes('persona')（会命中 dsh-persona 包名与 prose）
+  assert(!/^[ \t]*(persona|toolFilter)[ \t]*:/m.test(text),
+    'cordis.patch.yml reintroduced rc.1-removed field persona:/toolFilter:');
+  const blocks = splitPresets(text);
+  for (const preset of PRESETS) {
+    const chunk = blocks.get(preset.rowId);
+    assert(chunk, `missing preset block: ${preset.rowId}`);
+    if (preset.lead) {
+      for (const [label, re] of [
+        ['provider: spawn', /^ {18}provider:\s*spawn\s*$/gm],
+        ['toolName', /^ {18}toolName:\s*\S+\s*$/gm],
+        ['agentPreset', /^ {18}agentPreset:\s*\S+\s*$/gm],
+        ['maxDepth: 1', /^ {18}maxDepth:\s*1\s*$/gm],
+      ]) {
+        assert((chunk.match(re) || []).length === 4, `lead ${label} must appear exactly 4 times`);
+      }
+    } else {
+      assert(!/^ {18}provider:\s*spawn\s*$/gm.test(chunk), `${preset.rowId}: no spawn instance`);
+    }
+  }
+  return 'persona=0 toolFilter=0 lead-spawn-fields=4x4 members=0';
+});
+
+record('n14 rc.1 运行时结论零命中 + 环境诚实性标注落地', () => {
+  const targets = ['compatibility.json', 'README.md', 'README.en.md', 'cordis.patch.yml',
+    'skills/software-company-sop/SKILL.md', ...PRESETS.map((p) => p.file)];
+  const banned = [
+    /0\.3\.0-rc\.1[^。\n]{0,40}(已实测|实测通过|已验证|真机验证通过|已适配并实测)/,
+    /0\.3\.0-rc\.1[^.\n]{0,40}(verified on|has been verified|runtime[- ]tested|passed on real)/i,
+    /rc\.1[^。\n]{0,40}(已实测|真机验证通过)/,
+  ];
+  for (const rel of targets) {
+    const text = read(rel);
+    for (const re of banned) {
+      assert(!re.test(text), `${rel} claims rc.1 runtime verification: ${re}`);
+    }
+  }
+  // 正向：如实标注必须落地（缺一即 FAIL）
+  const meta = JSON.parse(read('compatibility.json'));
+  const rv = typeof meta.runtimeVerification === 'string' ? meta.runtimeVerification : '';
+  assert(rv.includes('0.3.0-rc.1') && /STATIC SELF-CHECK/i.test(rv),
+    'runtimeVerification must mark rc.1 STATIC SELF-CHECK');
+  assert(/NO 0\.3\.0-rc\.1 real-host verification/i.test(rv) && /PENDING/i.test(rv),
+    'runtimeVerification must deny rc.1 real-host verification');
+  assert(read('README.md').includes('无 rc.1 真机验证'), 'README.md limitation #1 missing rc.1 honest note');
+  assert(/NO 0\.3\.0-rc\.1 real-host verification/i.test(read('README.en.md')),
+    'README.en.md limitation #1 missing rc.1 honest note');
+  return `${targets.length} files clean + honest notes present`;
+});
+
+record('n15 两版 README 首行跨语言链接为可点击行内链接', () => {
+  const cases = [
+    ['README.md', 'README.en.md', '[README.en.md](README.en.md)'],
+    ['README.en.md', 'README.md', '[README.md](README.md)'],
+  ];
+  for (const [rel, target, inline] of cases) {
+    const text = read(rel);
+    assert(text.includes(inline), `${rel}:3 must use inline link ${inline}`);
+    // 禁止残留无定义的引用式链接 [README.xx.md]（后面不跟 '('）
+    const ref = new RegExp(`\\[${target.replace('.', '\\.')}\\](?!\\()`);
+    assert(!ref.test(text), `${rel} still has undefined reference-style link [${target}]`);
+    assert(exists(target), `${rel} link target ${target} missing`);
+  }
+  return 'zh + en inline cross-links';
+});
+
+record('n16 5 成员关键能力锚点双侧存在', () => {
+  const prefixes = extractPrefixes(read('cordis.patch.yml'));
+  const anchorsByPreset = {
+    'software-company-product-manager': ['PRD 分档', '简单 PRD', '完整 PRD', 'quadrantChart', 'Open Questions', '团队协作', 'send_message'],
+    'software-company-architect': ['Part A', 'Part B', 'classDiagram', 'sequenceDiagram', '不超过 5 个任务', 'Output Format', '团队协作', '能力边界'],
+    // 工程师正文用英文标题 "Global Consistency Review" 与 "max 2 iterations"；
+    // 「全局一致性审查」/「最多 2 轮」仅出现在 frontmatter 或 lead，正文两侧未命中，故按实测词表定稿。
+    'software-company-engineer': ['ALL-AT-ONCE', 'IS_PASS', 'Global Consistency Review', 'max 2 iterations', 'Cross-platform shell', '团队协作', '能力边界'],
+    'software-company-qa-engineer': ['Smart Routing', 'Engineer', 'NoOne', 'Known Issues', 'MAX 2 ROUNDS', 'Test Report', '团队协作', '能力边界'],
+  };
+  for (let i = 0; i < PRESETS.length; i += 1) {
+    const preset = PRESETS[i];
+    const anchors = anchorsByPreset[preset.presetId];
+    if (!anchors) continue; // lead -> n1
+    const prefix = prefixes[i].body;
+    const md = read(preset.file);
+    for (const a of anchors) {
+      assert(prefix.includes(a), `${preset.presetId} prefix missing anchor: ${a}`);
+      assert(md.includes(a), `${preset.file} missing anchor: ${a}`);
+    }
+  }
+  return '4 members x anchors x 2 sides';
 });
 
 // ---------------------------------------------------------------------------

@@ -1,8 +1,8 @@
 # dsh-software-company - Software Development Team for DeepSeek Harness
 
-> English version (this file). 中文文档：[README.md]
+> English version (this file). 中文文档：[README.md](README.md)
 
-A **pure-configuration bundle** that adapts the WorkBuddy `software-company` expert team (1 lead + 4 members) into installable **DeepSeek Harness (DSH) 0.2.3-alpha.4** agent presets (the host gate is `>=0.2.3-alpha.4`; rc.3 / rc.4 / rc.5 / alpha.3 are outside the declared compatibility). After installation the host gains 5 Agent Presets: one delivery director (the lead) and four specialists; the lead orchestrates delivery through four named delegation tools following a fixed SOP.
+A **pure-configuration bundle** that adapts the WorkBuddy `software-company` expert team (1 lead + 4 members) into installable **DeepSeek Harness (DSH) 0.3.0-rc.1** agent presets (the host gate is `>=0.3.0-rc.1`; rc.3 / rc.4 / rc.5 / alpha.3 / alpha.4 are outside the declared compatibility). After installation the host gains 5 Agent Presets: one delivery director (the lead) and four specialists; the lead orchestrates delivery through four named delegation tools following a fixed SOP.
 
 This package has **zero JS entry points**: no runtime code, no `dependencies` / `peerDependencies`, no build scripts. All capabilities come from the `@deepseek-ai/dsh-*` packages already shipped with the host profile. Every persona prompt is inlined into its preset via `@deepseek-ai/dsh-persona` `prefix`, and is also provided as a readable copy under `agents/*.md` (static verification asserts they are byte-for-byte identical).
 
@@ -15,11 +15,11 @@ This package has **zero JS entry points**: no runtime code, no `dependencies` / 
 | Item | Value |
 |------|-------|
 | Target host | DeepSeek Harness (DSH) |
-| Target host version | `0.2.3-alpha.4` |
-| Official tag | `dsh-v0.2.3-alpha.4` |
+| Target host version | `0.3.0-rc.1` |
+| Official tag | `dsh-v0.3.0-rc.1` |
 | Node requirement | `^24.22.3 \|\| >=26.13.1` (`engines.node`) |
-| Host gate | `engines.dsh: ">=0.2.3-alpha.4"` |
-| Plugin version | `0.6.0` |
+| Host gate | `engines.dsh: ">=0.3.0-rc.1"` |
+| Plugin version | `0.7.0` |
 | Bundle type | Pure configuration (patch layer: `./cordis.patch.yml`) |
 | Supported profile | `web` (desktop / headless profiles already ship `@deepseek-ai/dsh-*`) |
 | License | MIT |
@@ -31,6 +31,20 @@ This package has **zero JS entry points**: no runtime code, no `dependencies` / 
 Since DSH `0.2.2-rc.5`, web search picks its provider by the **model request route**: DeepSeek models use **DeepSeek server-side search over Messages** (search is not charged per call); other routes and non-model-request scenarios use the **DeepSeek Search API**. The host's `WebSearchRequest` gains an optional `llmProvider` field, and the `web_search` tool reads the current route from `agent.session.requestContext()`; the `dsh-base` patch no longer pins `web.searchProvider`.
 
 This bundle does **not** set `web.searchProvider` itself; `tool-web` parameters stay aligned with the official `standard` preset (`fetch: true`, `searchTimeoutMs: 60000`). The provider is chosen in host settings: **Settings -> Plugins -> Web Search & Fetch**, then pick "Auto" (route-based) or a fixed provider.
+
+---
+
+## 0.7.0 / rc.1 incremental notes
+
+This release moves from `0.6.0` / `dsh-v0.2.3-alpha.4` to `0.7.0` / `dsh-v0.3.0-rc.1` (the plugin jumps to `0.7.0` because `0.6.0` was already taken by the concurrent upstream commit):
+
+1. **Version identifiers and gates**: the plugin becomes `0.7.0`, target host / tag become `0.3.0-rc.1` / `dsh-v0.3.0-rc.1`; `engines.dsh` becomes `>=0.3.0-rc.1`; `engines.node` is unchanged (`^24.22.3 || >=26.13.1`). The rc.1 prerelease gate at host `plugin-compatibility.ts:52` still uses `includePrerelease: true`, so `>=0.3.0-rc.1` holds for rc.1 and does not hold for alpha.4.
+2. **All upstream 0.6.0 achievements preserved verbatim**: the alpha.4 real-host verification result stays in `runtimeVerification` (four states: rc.3 / rc.5 history + alpha.4 verified + rc.1 static-only); the 5-preset `excludedSkills` matrix and the upstream `n12` assertion are untouched; the PASS / SKIP / FAIL self-check tri-state and the `previousChangeSummary` structure are unchanged.
+3. **No capability regression**: 23 `@deepseek-ai/dsh-*` packages, 5 presets (`order: 10-14`), a single `- insert:`, the `sc-` row-id prefix, four lead delegation instances, zero member spawns, the `interrupt` distribution, `applyPatch: false` x5 and the B3 wording are all preserved; the rc.1 official standard preset is byte-identical to alpha.4.
+4. **Breaking-change guard**: rc.1's `tool-subagent` removes the `persona` / `toolFilter` fields; this bundle never used them, and the new `n13` negative assertion (exact YAML-key regex, including inline-value form) prevents regression.
+5. **Static self-check**: four new assertions `n13` / `n14` / `n15` / `n16` are added; `n9` keeps its two-way honesty ("alpha.4 verified / rc.5 static-only") without overturning the upstream conclusion; **55 checks in total**.
+6. **Honest verification status**: `runtimeVerification` appends rc.1 "static self-check + package-level authoritative comparison only, NO 0.3.0-rc.1 real-host verification, PENDING" after the alpha.4 verified result; known limitation #1 mirrors this; no rc.1 runtime claim appears anywhere.
+7. **Documentation fixes**: the first-line cross-language links become clickable inline links; the version guidance adds `npm i -g @deepseek-ai/dsh@0.3.0-rc.1` (npm `latest` still points to 0.2.2-rc.5); "since rc.1" is rewritten as "since 0.2.2-rc.1" to remove ambiguity; the cheat sheet gains a cross-reference.
 
 ---
 
@@ -125,7 +139,7 @@ Open **Plugins -> Add plugin** and paste the repository URL:
 https://github.com/xylon-y/dsh-software-company
 ```
 
-> **Version guidance**: 0.2.3-alpha.4 hosts are the recommended target (the official standard preset is byte-identical to alpha.3); rc.3 / rc.4 / rc.5 / alpha.3 are outside the declared compatibility. Back up your `~/.dsh` configuration directory before upgrading.
+> **Version guidance**: 0.3.0-rc.1 hosts are the recommended target (the official standard preset is byte-identical to alpha.4; note that npm `latest` still points to 0.2.2-rc.5, so install explicitly with `npm i -g @deepseek-ai/dsh@0.3.0-rc.1`); rc.3 / rc.4 / rc.5 / alpha.3 / alpha.4 are outside the declared compatibility. Back up your `~/.dsh` configuration directory before upgrading.
 
 ### After installing
 
@@ -208,7 +222,7 @@ Confirm: all five `software-company-*` presets appear in the composed config tre
 
 ## Known limitations (stated honestly)
 
-1. **Verification status (stated honestly)**: verified on DSH NEXT desktop with kernel `0.2.2-rc.3` (all 5 presets loaded, all four `delegate_to_*` tools available, all members self-reported correctly) **and** with kernel `0.2.3-alpha.4` (the same checks plus the full capability matrix item by item, with no `software-company` patch warning in the host log). **`0.2.2-rc.5` had STATIC SELF-CHECK ONLY and was never verified on a real host**; that version has since been superseded by alpha.4. Running `dsh --dump-config` on your own host is still recommended. `runtimeVerification` in `compatibility.json` records this state.
+1. **Verification status (stated honestly)**: verified on DSH NEXT desktop with kernel `0.2.2-rc.3` (all 5 presets loaded, all four `delegate_to_*` tools available, all members self-reported correctly) **and** with kernel `0.2.3-alpha.4` (the same checks plus the full capability matrix item by item, with no `software-company` patch warning in the host log). **`0.2.2-rc.5` had STATIC SELF-CHECK ONLY and was never verified on a real host**; that version has since been superseded by alpha.4. `0.3.0-rc.1` also has STATIC SELF-CHECK plus package-level authoritative comparison only; **NO 0.3.0-rc.1 real-host verification was performed on this machine** and no rc.1 runtime claim is made. Running `dsh --dump-config` on your own host is still recommended. `runtimeVerification` in `compatibility.json` records this state.
 2. **Pure-configuration bundle**: no custom runtime tools, UI, or JS entry points; all capabilities depend on the `@deepseek-ai/dsh-*` packages shipped by the host profile.
 3. **Token overhead**: the full SOP is injected as a persona `prefix` into the system prompt, so it is carried on every turn and increases per-turn token usage.
 4. **Message topology**: at the host level `send_message` allows any two agents in the same subagent tree to message each other (the `list_agents` tool description states "You can message any other agent in the subagent tree"); **that members must not message each other directly is this bundle's prompt discipline constraint, not a host enforcement** - isolation relies on prompt constraints and `maxDepth: 1`. So "all cross-member information flows are relayed by the lead" depends on members honoring the discipline; lateral negotiation goes through the "peer-consult via lead" path, relayed by the lead.

@@ -1,8 +1,8 @@
 # dsh-software-company · DeepSeek Harness 软件开发团队插件
 
-> 中文文档（即本文件，GitHub 首页默认展示）。English version: [README.en.md]
+> 中文文档（即本文件，GitHub 首页默认展示）。English version: [README.en.md](README.en.md)
 
-把 WorkBuddy `software-company` 专家团（1 主理人 + 4 成员）适配为 **DeepSeek Harness（DSH）0.2.3-alpha.4** 可安装的**纯配置 Bundle**（宿主门控为 `>=0.2.3-alpha.4`；rc.3 / rc.4 / rc.5 / alpha.3 不在兼容声明内）。安装后宿主会多出 5 个 Agent Preset：1 个主理人 + 4 个成员，主理人通过 4 个具名委派工具按 SOP 编排交付。
+把 WorkBuddy `software-company` 专家团（1 主理人 + 4 成员）适配为 **DeepSeek Harness（DSH）0.3.0-rc.1** 可安装的**纯配置 Bundle**（宿主门控为 `>=0.3.0-rc.1`；rc.3 / rc.4 / rc.5 / alpha.3 / alpha.4 不在兼容声明内）。安装后宿主会多出 5 个 Agent Preset：1 个主理人 + 4 个成员，主理人通过 4 个具名委派工具按 SOP 编排交付。
 
 本包**零 JS 入口**：不提供运行时代码、不声明任何 `dependencies` / `peerDependencies`、没有构建脚本；能力全部来自宿主自带的 `@deepseek-ai/dsh-*` 包。所有角色提示词以 `@deepseek-ai/dsh-persona` 的 `prefix` 内联进各自的 preset，并同时以 `agents/*.md` 提供可读副本（两者由静态自检保证逐字一致）。
 
@@ -15,11 +15,11 @@
 | 项目 | 值 |
 |------|-----|
 | 目标宿主 | DeepSeek Harness（DSH） |
-| 目标宿主版本 | `0.2.3-alpha.4` |
-| 官方 tag | `dsh-v0.2.3-alpha.4` |
+| 目标宿主版本 | `0.3.0-rc.1` |
+| 官方 tag | `dsh-v0.3.0-rc.1` |
 | Node 要求 | `^24.22.3 \|\| >=26.13.1`（`engines.node`） |
-| 宿主门控 | `engines.dsh: ">=0.2.3-alpha.4"` |
-| 插件版本 | `0.6.0` |
+| 宿主门控 | `engines.dsh: ">=0.3.0-rc.1"` |
+| 插件版本 | `0.7.0` |
 | Bundle 类型 | 纯配置（patch 层：`./cordis.patch.yml`） |
 | 适用 profile | `web`（桌面端 / headless 均自带 `@deepseek-ai/dsh-*` 包） |
 | License | MIT |
@@ -31,6 +31,20 @@
 自 DSH `0.2.2-rc.5` 起，网页搜索默认按**模型请求的路由**选择提供方：DeepSeek 模型走 **Messages 服务端搜索**（搜索不按次收费）；其他路由以及模型请求之外的场景走 **DeepSeek Search API**。宿主侧 `WebSearchRequest` 新增可选字段 `llmProvider`，`web_search` 工具从 `agent.session.requestContext()` 读取当前路由；`dsh-base` 的 patch 不再固定 `web.searchProvider`。
 
 本 bundle **不自设** `web.searchProvider`，`tool-web` 参数仍与官方 `standard` preset 对齐（`fetch: true`、`searchTimeoutMs: 60000`）。提供方由宿主设置决定：进入 **设置 → 插件 → 网页搜索与获取**，选择「自动」（按上述路由规则）或固定某一 provider。
+
+---
+
+## 0.7.0 / rc.1 增量适配说明
+
+本次从 `0.6.0` / `dsh-v0.2.3-alpha.4` 升级到 `0.7.0` / `dsh-v0.3.0-rc.1`（`0.6.0` 已被远端占用，故插件版本跳到 `0.7.0` 避免冲突）：
+
+1. **版本标识与门控**：插件 `0.6.0` → `0.7.0`；目标宿主与 tag → `0.3.0-rc.1` / `dsh-v0.3.0-rc.1`；`engines.dsh` → `>=0.3.0-rc.1`；`engines.node` 不变（`^24.22.3 || >=26.13.1`）。rc.1 的 prerelease 门控在宿主 `plugin-compatibility.ts:52` 仍以 `includePrerelease: true` 判定，`>=0.3.0-rc.1` 对 rc.1 成立、对 alpha.4 不成立。
+2. **远端 `0.6.0` 成果全部保留**：alpha.4 桌面端真机验证事实在 `runtimeVerification` 逐字保留（rc.3 与 alpha.4 均已实测，rc.5 与 rc.1 为静态-only 四态）；5 个 preset 的 `excludedSkills` 矩阵与 `n12` 断言零改动；自检 PASS / SKIP / FAIL 三态机制与 `previousChangeSummary` 结构不变。
+3. **能力零降级**：23 个 `@deepseek-ai/dsh-*` 包、5 个 preset（`order: 10–14`）、单 `- insert:`、`sc-` 行 id 前缀、lead 4 个委派实例、成员 0 spawn、`interrupt` 分布、`applyPatch: false` ×5、B3 表述全部保持；rc.1 官方 standard preset 与 alpha.4 逐字相同。
+4. **破坏性变更防护**：rc.1 的 `tool-subagent` 移除 `persona` / `toolFilter` 字段；本 bundle 从未使用，新增 `n13` 负向断言（YAML 键精确正则，含行内值形态）防止回潮。
+5. **静态自检**：新增 `n13` / `n14` / `n15` / `n16` 四项断言；`n9` 保持「alpha.4 已真机 / rc.5 仅静态」双向诚实，不推翻远端结论；总计 **55 项检查**。
+6. **如实标注**：`runtimeVerification` 在 alpha.4 已实测之后追加 rc.1「仅静态自检 + 包级权威比对、无 0.3.0-rc.1 真机、PENDING」；已知限制 #1 同步声明；全文不出现任何 rc.1 运行时结论。
+7. **文档修复**：双语首行链接改为行内链接；版本建议补 `npm i -g @deepseek-ai/dsh@0.3.0-rc.1`（因 npm `latest` 仍为 0.2.2-rc.5）；`since rc.1` 改为 `since 0.2.2-rc.1` 消除歧义；速查卡补交叉引用。
 
 ---
 
@@ -125,7 +139,7 @@ dsh plugin --profile web add github:xylon-y/dsh-software-company
 https://github.com/xylon-y/dsh-software-company
 ```
 
-> **版本建议**：0.2.3-alpha.4 宿主为推荐目标（官方 standard preset 与 alpha.3 逐字相同）；rc.3 / rc.4 / rc.5 / alpha.3 不在兼容声明内。升级前建议备份 `~/.dsh` 配置目录。
+> **版本建议**：0.3.0-rc.1 宿主为推荐目标（官方 standard preset 与 alpha.4 逐字相同；注意 npm `latest` 仍指向 0.2.2-rc.5，请用 `npm i -g @deepseek-ai/dsh@0.3.0-rc.1` 显式安装）；rc.3 / rc.4 / rc.5 / alpha.3 / alpha.4 不在兼容声明内。升级前建议备份 `~/.dsh` 配置目录。
 
 ### 安装后
 
@@ -208,7 +222,7 @@ dsh --dump-config
 
 ## 已知限制（如实标注）
 
-1. **验证状态（如实标注）**：`0.2.2-rc.3` 与 `0.2.3-alpha.4` 桌面端均已实测（5 个 preset 全部加载、4 个 `delegate_to_*` 工具可用、4 名成员正确自报身份；alpha.4 另核对能力矩阵逐条为真，宿主日志无本插件 patch 告警）；**`0.2.2-rc.5` 仅完成静态自检，未真机验证**（该版本已被 alpha.4 取代）。仍建议在自有宿主上跑一次 `dsh --dump-config` 复核组合配置。`compatibility.json` 的 `runtimeVerification` 同步记录该状态。
+1. **验证状态（如实标注）**：`0.2.2-rc.3` 与 `0.2.3-alpha.4` 桌面端均已实测（5 个 preset 全部加载、4 个 `delegate_to_*` 工具可用、4 名成员正确自报身份；alpha.4 另核对能力矩阵逐条为真，宿主日志无本插件 patch 告警）；**`0.2.2-rc.5` 仅完成静态自检，未真机验证**（该版本已被 alpha.4 取代）。`0.3.0-rc.1` 亦仅完成静态自检 + 包级权威比对，**本机无 rc.1 真机验证**，请勿据本包推断 rc.1 运行时结论。仍建议在自有宿主上跑一次 `dsh --dump-config` 复核组合配置。`compatibility.json` 的 `runtimeVerification` 同步记录该状态。
 2. **纯配置 Bundle**：不提供自定义运行时工具、UI 或 JS 入口；所有能力依赖宿主 profile 自带的 `@deepseek-ai/dsh-*` 包。
 3. **token 开销**：完整 SOP 作为 persona `prefix` 注入系统提示，每轮对话都会携带，会增加每轮 token 消耗。
 4. **消息拓扑**：`send_message` 在宿主层面允许同一 subagent 树内的任意成员互发（`list_agents` 的工具描述明写 "You can message any other agent in the subagent tree"），**成员之间不得互相直连是本 bundle 的 prompt 纪律约束，不是宿主强制** —— 隔离靠 prompt 约束与 `maxDepth: 1` 保证。因此「所有跨成员信息流经主理人中转」依赖成员遵守纪律；需要横向协商时走「横向协商绕行（peer-consult via lead）」由主理人中转。

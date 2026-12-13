@@ -53,6 +53,6 @@ jobs:
   #     - uses: actions/setup-node@v4
   #       with: { node-version: "24.22.3" }
   #     - name: Install DSH CLI
-  #       run: npm i -g @deepseek-ai/dsh@0.2.3-alpha.4
+  #       run: npm i -g @deepseek-ai/dsh@0.3.0-rc.1
   #     - name: Smoke: lead -> delegate_to_engineer -> completion notice
   #       run: echo "TODO: 需要 LLM 凭据，公开 CI 不启用"

@@ -6,7 +6,7 @@ whenToUse: 当需要在会话中执行软件开发团队的标准作业程序、
 
 # 软件开发团队 SOP 速查卡
 
-本卡是可选的项目级增强。主理人的完整 SOP 已内联在 `software-company-lead` 预设的 persona 中，本卡用于按需快速检索要点。
+本卡是可选的项目级增强。主理人的完整 SOP 已内联在 `software-company-lead` 预设的 persona 中，本卡用于按需快速检索要点。失败与超时兜底、横向协商绕行（peer-consult via lead）与能力边界三节详见 lead persona（`agents/software-team-lead.md`），本卡不展开。
 
 ## 1. 团队编制（5 个 Agent Preset）
 

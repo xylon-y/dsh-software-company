@@ -1,29 +1,32 @@
 {
   "plugin": "dsh-software-company",
-  "pluginVersion": "0.6.0",
+  "pluginVersion": "0.7.0",
   "bundleType": "pure-configuration",
   "patch": "./cordis.patch.yml",
   "targetHost": "DeepSeek Harness (DSH)",
-  "targetHostVersion": "0.2.3-alpha.4",
-  "targetHostTag": "dsh-v0.2.3-alpha.4",
+  "targetHostVersion": "0.3.0-rc.1",
+  "targetHostTag": "dsh-v0.3.0-rc.1",
   "engines": {
     "node": "^24.22.3 || >=26.13.1",
-    "dsh": ">=0.2.3-alpha.4"
+    "dsh": ">=0.3.0-rc.1"
   },
   "staticVerification": {
     "command": "node scripts/verify.mjs",
     "description": "Zero-dependency static self-check of package.json, cordis.patch.yml, persona prefixes, agent prompts, the optional skill, and both READMEs. Reports PASS / SKIP / FAIL; repository-only files (.github/, .gitignore) SKIP when the package runs from an installed tree."
   },
   "configDumpSelfCheck": "dsh --dump-config",
-  "runtimeVerification": "rc.3: verified on DSH NEXT desktop (kernel 0.2.2-rc.3): 5 presets loaded, lead preset spawned all 4 delegate_to_* members successfully. rc.5: STATIC SELF-CHECK ONLY (node scripts/verify.mjs); real-host verification on 0.2.2-rc.5 was PENDING and is now superseded by alpha.4. alpha.4: verified on DSH NEXT desktop (kernel 0.2.3-alpha.4, Electron 44.11.5, Node v24.22.3): all 5 presets loaded, the lead preset holds all 4 delegate_to_* tools, every member self-reports its correct persona, and the capability matrix checks out item by item (members hold 0 delegate tools and no create_goal / update_goal / ask_user_question / interrupt_agent; document_* present on the product-manager and engineer presets only). The host startup log carries no software-company patch warning. Package-level comparison against the official @deepseek-ai/dsh-web-app@0.2.3-alpha.4 presets/standard.patch.yml remains byte-identical.",
+  "runtimeVerification": "rc.3: verified on DSH NEXT desktop (kernel 0.2.2-rc.3): 5 presets loaded, lead preset spawned all 4 delegate_to_* members successfully. rc.5: STATIC SELF-CHECK ONLY (node scripts/verify.mjs); real-host verification on 0.2.2-rc.5 was PENDING and is now superseded by alpha.4. alpha.4: verified on DSH NEXT desktop (kernel 0.2.3-alpha.4, Electron 44.11.5, Node v24.22.3): all 5 presets loaded, the lead preset holds all 4 delegate_to_* tools, every member self-reports its correct persona, and the capability matrix checks out item by item (members hold 0 delegate tools and no create_goal / update_goal / ask_user_question / interrupt_agent; document_* present on the product-manager and engineer presets only). The host startup log carries no software-company patch warning. Package-level comparison against the official @deepseek-ai/dsh-web-app@0.2.3-alpha.4 presets/standard.patch.yml remains byte-identical. 0.3.0-rc.1: STATIC SELF-CHECK ONLY (node scripts/verify.mjs) plus package-level authoritative comparison against @deepseek-ai/dsh-web-app@0.3.0-rc.1 (official standard preset byte-identical to alpha.4; all 23 @deepseek-ai/dsh-* packages available at rc.1; the range >=0.3.0-rc.1 satisfies rc.1 under includePrerelease: true at plugin-compatibility.ts:52); NO 0.3.0-rc.1 real-host verification was performed on this machine — no rc.1 runtime claim is made (PENDING).",
   "changeSummaryFrom": {
-    "from": "0.5.0 / dsh-v0.2.3-alpha.4",
-    "to": "0.6.0 / dsh-v0.2.3-alpha.4",
+    "from": "0.6.0 / dsh-v0.2.3-alpha.4",
+    "to": "0.7.0 / dsh-v0.3.0-rc.1",
     "changes": [
-      "真机验证补全：alpha.4 由「仅静态自检」升级为「已在 DSH NEXT 桌面端（内核 0.2.3-alpha.4 / Electron 44.11.5 / Node v24.22.3）实测」——5 个 preset 全部加载、主理人 4 个 delegate_to_* 全部可用、成员身份与能力矩阵逐条为真、宿主启动日志无本插件 patch 告警；runtimeVerification 与 README 已知限制 #1 同步。目标宿主与 engines 门控不变（仍 0.2.3-alpha.4 / ^24.22.3 || >=26.13.1）。",
-      "自检健壮性：scripts/verify.mjs 改为 PASS / SKIP / FAIL 三态。.github/ 与 .gitignore 属仓库专属脚手架、不在 package.json files[] 中，故 0.5.0 的 l1 / l2 / n10 在真实安装目录必然 FAIL（46/49、退出码 1）；现在这些项在文件缺失时 SKIP（并断言其确实不在 files[] 内，意外缺失仍 FAIL），退出码 0。新增 n11（engines 与 README 过期兼容声明，与 CI 文件解耦）与 n12（tool-skill excludedSkills 矩阵），共 51 项检查（安装目录中 3 项为 SKIP）。",
-      "能力降级修复：5 个 preset 的 tool-skill 行新增 config.excludedSkills —— lead 排除 office；product-manager 排除 software-company-sop；architect 排除 office + software-company-sop；engineer 排除 software-company-sop；qa-engineer 排除 office + software-company-sop。此前成员可见并加载自己没有对应工具的技能（架构师 / QA 加载 office 后调用 document_* 必然 unknown tool），且 SOP 速查卡对成员无编排意义。office 的排除与 tool-document 行的分布严格对齐，由 n12 断言。",
-      "文档同步：README.md / README.en.md 增补 0.6.0 增量说明、验证段改为 PASS / SKIP / FAIL 语义并说明仓库专属项的 SKIP、可选 Skill 安装段说明速查卡自 0.6.0 起仅主理人可见（成员加载返回 SKILL_NOT_FOUND、/software-company-sop 手势被宿主忽略）及如何为单个成员重新开放。"
+      "版本标识与门控：插件 0.6.0 -> 0.7.0（0.6.0 已被远端占用，避免版本冲突）；目标宿主与 tag 0.2.3-alpha.4 / dsh-v0.2.3-alpha.4 -> 0.3.0-rc.1 / dsh-v0.3.0-rc.1；engines.dsh >=0.2.3-alpha.4 -> >=0.3.0-rc.1；engines.node 不变（^24.22.3 || >=26.13.1）。rc.1 的 prerelease 门控在宿主 plugin-compatibility.ts:52 以 includePrerelease: true 判定，>=0.3.0-rc.1 对 rc.1 成立、对 alpha.4 不成立。",
+      "远端 0.6.0 成果全部保留：alpha.4 桌面端真机验证事实在 runtimeVerification 逐字保留（rc.3 与 alpha.4 均已实测，rc.5 与 rc.1 为静态-only 四态）；5 个 preset 的 tool-skill excludedSkills 矩阵与远端 n12 断言零改动；自检 PASS / SKIP / FAIL 三态机制与 previousChangeSummary 结构不变。",
+      "能力零降级：23 个 @deepseek-ai/dsh-* 包、5 个 preset（order 10-14）、单 - insert:、sc- 行 id 前缀、lead 4 个委派实例、成员 0 spawn、interrupt 分布、applyPatch: false x5、B3 表述全部保持；rc.1 官方 standard preset 与 alpha.4 逐字相同。",
+      "破坏性防护：rc.1 的 tool-subagent 移除 persona / toolFilter 字段；本 bundle 从未使用，新增 n13 负向断言（YAML 键精确正则，含行内值形态）防止回潮，4 委派实例四字段各 4 次（18 空格缩进锚定）。",
+      "静态自检：新增 n13（persona/toolFilter 零出现）/ n14（rc.1 运行时结论零命中 + 环境诚实性标注）/ n15（双语首行链接行内化）/ n16（5 成员关键能力锚点双侧命中，按实测正文词表）；n9 保持 alpha.4 已真机 / rc.5 仅静态的双向诚实，不推翻远端结论；总计 55 项检查。",
+      "如实标注：runtimeVerification 在 alpha.4 已实测之后追加 rc.1「仅静态自检 + 包级权威比对、无 0.3.0-rc.1 真机、PENDING」；两版 README 已知限制 #1 同步声明；全文不出现任何 rc.1 运行时结论。",
+      "文档修复：双语首行链接改为行内链接；版本建议补 npm i -g @deepseek-ai/dsh@0.3.0-rc.1（因 npm latest 仍为 0.2.2-rc.5）；since rc.1 改为 since 0.2.2-rc.1 消除歧义；速查卡补交叉引用。"
     ]
   },
   "previousChangeSummary": {
@@ -40,7 +43,7 @@
   },
   "notes": [
     "plan-mode / tool-schedule / workflow-ptc / tool-workflow were never introduced; the tool matrix remains a deliberately reduced subset (goal is lead-only, document is PM+engineer-only since 0.3.0).",
-    "subagent-interrupt-default since rc.1: the official standard preset sets tool-subagent-control to interrupt: false, while the plugin default stays true.",
+    "subagent-interrupt-default since 0.2.2-rc.1: the official standard preset sets tool-subagent-control to interrupt: false, while the plugin default stays true.",
     "0.3.0 capability matrix (lead-approved, package renamed in alpha.2): command-goal + tool-goal on the software-company-lead preset only, tool-document on the product-manager and engineer presets only; plan/schedule/workflow stay unenabled; architect and QA get zero extension (QA acceptance reports are delivered in-conversation). Enforced by scripts/verify.mjs check k1.",
     "0.6.0 skill-catalog narrowing relies on @deepseek-ai/dsh-tool-skill's Config.excludedSkills (exact skill names omitted from the catalog, named loads and user invocations; invalid names throw at config validation). The catalog is injected with scope: agent, so each preset row carries its own list. Enforced by scripts/verify.mjs check n12."
   ]
